@@ -303,8 +303,8 @@ speechSynthesis.onvoiceschanged=()=>{};
 // JARVIS - DIAGNÓSTICO DO DISPOSITIVO
 // ==================================
 
-async function diagnosticarDispositivo() {
-    const dispositivo = {
+function diagnosticarDispositivo() {
+    return {
         navegador: navigator.userAgent,
         plataforma: navigator.platform,
         memoriaRAM: navigator.deviceMemory || "Não identificada",
@@ -313,13 +313,9 @@ async function diagnosticarDispositivo() {
         online: navigator.onLine,
         idioma: navigator.language
     };
-
-    console.log("JARVIS - DIAGNÓSTICO:", dispositivo);
-
-    return dispositivo;
 }
 
-window.JARVIS_DEVICE = await diagnosticarDispositivo();
+window.JARVIS_DEVICE = diagnosticarDispositivo();
 
 </script>
 </body>
