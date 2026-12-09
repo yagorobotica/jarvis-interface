@@ -183,7 +183,7 @@ messages:[
     });
 
     const j=await r.json();
-    if(!r.ok)throw new Error(j.error||r.status);
+    if(!r.ok)throw new Error(j.details||j.error||r.status);
 
     const a=(j.message?.content||j.reply||'Não consegui responder.')
       .replace(/<think>[\s\S]*?<\/think>/g,'').trim()||'Não consegui responder.';
