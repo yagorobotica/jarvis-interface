@@ -298,6 +298,29 @@ $('texto').addEventListener('keydown',e=>{
   }
 });
 speechSynthesis.onvoiceschanged=()=>{};
+
+// ==================================
+// JARVIS - DIAGNÓSTICO DO DISPOSITIVO
+// ==================================
+
+async function diagnosticarDispositivo() {
+    const dispositivo = {
+        navegador: navigator.userAgent,
+        plataforma: navigator.platform,
+        memoriaRAM: navigator.deviceMemory || "Não identificada",
+        processadores: navigator.hardwareConcurrency || "Não identificado",
+        webGPU: !!navigator.gpu,
+        online: navigator.onLine,
+        idioma: navigator.language
+    };
+
+    console.log("JARVIS - DIAGNÓSTICO:", dispositivo);
+
+    return dispositivo;
+}
+
+window.JARVIS_DEVICE = await diagnosticarDispositivo();
+
 </script>
 </body>
 </html>
