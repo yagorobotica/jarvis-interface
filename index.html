@@ -168,8 +168,17 @@ async function perguntar(q){
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({
         model:$('modelo').value,
-        stream:false,
-        messages:[{role:'system',content:SYS()},...historico.slice(-8)]
+        
+messages:[
+    {
+        role:'system',
+        content: SYS() +
+        '\n\nINFORMAÇÕES DO DISPOSITIVO: ' +
+        JSON.stringify(window.JARVIS_DEVICE || {}) +
+        '\nUse essas informações para responder perguntas sobre o aparelho. Não invente especificações que não foram identificadas.'
+    },
+    ...historico.slice(-8)
+]
       })
     });
 
