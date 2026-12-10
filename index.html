@@ -5,13 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jarvis</title>
 <style>
-:root{--fundo:#02051a;--azul:#0a1e8a;--brilho:#4aa8ff;--gelo:#bfe6ff;--texto:#eef5ff}
+@property --fundo { syntax: "<color>"; inherits: true; initial-value: #02051a; }
+@property --fundo2 { syntax: "<color>"; inherits: true; initial-value: #06104a; }
+@property --azul { syntax: "<color>"; inherits: true; initial-value: #0a1e8a; }
+@property --brilho { syntax: "<color>"; inherits: true; initial-value: #4aa8ff; }
+@property --gelo { syntax: "<color>"; inherits: true; initial-value: #bfe6ff; }
+@property --texto { syntax: "<color>"; inherits: true; initial-value: #eef5ff; }
+:root{transition:--fundo 950ms ease, --fundo2 950ms ease, --azul 950ms ease, --brilho 950ms ease, --gelo 950ms ease, --texto 950ms ease;--fundo:#02051a;--fundo2:#06104a;--azul:#0a1e8a;--brilho:#4aa8ff;--gelo:#bfe6ff;--texto:#eef5ff;--panel-rgb:10,30,120;--accent-rgb:120,180,255}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;overflow:hidden;color:var(--texto);font-family:"Segoe UI",system-ui,sans-serif;
-  background:radial-gradient(ellipse at 50% 38%,var(--azul) 0%,#06104a 38%,var(--fundo) 75%)}
+  background:radial-gradient(ellipse at 50% 38%,var(--azul) 0%,var(--fundo2) 38%,var(--fundo) 75%)}
 canvas{position:fixed;inset:0;width:100%;height:100%;cursor:pointer}
 header{position:fixed;top:0;right:0;padding:14px 18px;display:flex;gap:8px}
-select,input,button{background:rgba(10,30,120,.4);border:1px solid rgba(120,180,255,.35);color:var(--texto);
+select,input,button{transition:background-color .5s ease,border-color .5s ease,color .5s ease;background-color:rgba(var(--panel-rgb),.4);border:1px solid rgba(var(--accent-rgb),.35);color:var(--texto);
   border-radius:10px;padding:8px 12px;font:inherit;font-size:14px}
 button{cursor:pointer}
 button:hover,select:hover{border-color:var(--brilho)}
@@ -52,8 +58,77 @@ footer>*{pointer-events:auto}
 const API_BASE = "https://jarvis-backend.yagogestor06-053.workers.dev"; 
 
 const NOME = 'Yago';
+
 const $ = id => document.getElementById(id);
 
+/* ---------- Identidade visual dos assistentes ---------- */
+const temas = {
+  jarvis: {
+    fundo:'#02051a', fundo2:'#06104a', azul:'#0a1e8a',
+    brilho:'#4aa8ff', gelo:'#bfe6ff', texto:'#eef5ff',
+    panel:[10,30,120], accent:[120,180,255],
+    orb:[74,168,255], orbLight:[191,230,255], orbMesh:[100,175,255],
+    orbDot:[80,150,255], orbCore:[74,168,255], orbRing:[140,200,255],
+    orbArc:[191,230,255], wave:['#4aa8ff','#bfe6ff']
+  },
+  friday: {
+    fundo:'#160704', fundo2:'#401307', azul:'#a83b0b',
+    brilho:'#ff8a24', gelo:'#ffd0a0', texto:'#fff1e5',
+    panel:[105,32,8], accent:[255,125,45],
+    orb:[255,105,25], orbLight:[255,190,115], orbMesh:[255,105,35],
+    orbDot:[255,115,30], orbCore:[255,80,20], orbRing:[255,145,75],
+    orbArc:[255,195,130], wave:['#ff9a2e','#ff3b24']
+  },
+  dume: {
+    fundo:'#07101b', fundo2:'#243b4b', azul:'#8aa9bb',
+    brilho:'#d9f3ff', gelo:'#ffffff', texto:'#f4fbff',
+    panel:[115,155,175], accent:[220,245,255],
+    orb:[185,225,245], orbLight:[255,255,255], orbMesh:[180,225,245],
+    orbDot:[210,240,255], orbCore:[225,245,255], orbRing:[225,245,255],
+    orbArc:[245,252,255], wave:['#d8f4ff','#ffffff']
+  },
+  apertus: {
+    fundo:'#09051b', fundo2:'#21104b', azul:'#5426a0',
+    brilho:'#a875ff', gelo:'#dfc8ff', texto:'#f5edff',
+    panel:[65,30,120], accent:[170,125,255],
+    orb:[160,100,255], orbLight:[225,195,255], orbMesh:[155,110,255],
+    orbDot:[180,125,255], orbCore:[175,95,255], orbRing:[195,155,255],
+    orbArc:[225,200,255], wave:['#a875ff','#e2c8ff']
+  }
+};
+let temaAtual = temas.jarvis;
+let paletaOrb = temas.jarvis;
+let transicaoTema = null;
+
+const rgbHex = hex => {
+  const v=hex.replace('#','');
+  return [parseInt(v.slice(0,2),16),parseInt(v.slice(2,4),16),parseInt(v.slice(4,6),16)];
+};
+const misturar = (a,b,p) => a.map((v,i)=>Math.round(v+(b[i]-v)*p));
+const rgba = (c,a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+function aplicarTema(p){
+  const root=document.documentElement;
+  for(const k of ['fundo','fundo2','azul','brilho','gelo','texto']) root.style.setProperty('--'+k,p[k]);
+  root.style.setProperty('--panel-rgb',p.panel.join(','));
+  root.style.setProperty('--accent-rgb',p.accent.join(','));
+  temaAtual=p;
+}
+
+function escolherTema(modelo){
+  const m=(modelo||'').toLowerCase();
+  if(m.includes('gemma')) return temas.friday;
+  if(m.includes('granite') || m.includes('ibm')) return temas.dume;
+  if(m.includes('apertus')) return temas.apertus;
+  return temas.jarvis;
+}
+
+function iniciarTransicaoTema(destino){
+  if(!destino || destino===temaAtual) return;
+  const origem=paletaOrb;
+  transicaoTema={origem,destino,inicio:performance.now(),duracao:950};
+  aplicarTema(destino);
+}
 
 const SYS = () => `Você é o J.A.R.V.I.S., assistente pessoal de ${NOME}.
 
@@ -112,6 +187,19 @@ addEventListener('resize', ajustar);
 ajustar();
 
 function desenhar(){
+  // A esfera mantém o desenho original e apenas acompanha a troca de cores.
+  if(transicaoTema){
+    const p=Math.min(1,(performance.now()-transicaoTema.inicio)/transicaoTema.duracao);
+    const origem=transicaoTema.origem, destino=transicaoTema.destino;
+    paletaOrb={};
+    for(const k of ['orb','orbLight','orbMesh','orbDot','orbCore','orbRing','orbArc']){
+      paletaOrb[k]=misturar(origem[k],destino[k],p);
+    }
+    if(p>=1){ paletaOrb=destino; transicaoTema=null; }
+  } else {
+    paletaOrb=temaAtual;
+  }
+
   // transição suave entre os estados
   const alvo = modos[estado] || modos.parado;
   for(const k in atual) atual[k] += (alvo[k]-atual[k])*.05;
@@ -128,9 +216,9 @@ function desenhar(){
   ctx.globalCompositeOperation='lighter';
 
   const g=ctx.createRadialGradient(cx,cy,0,cx,cy,raio*1.5);
-  g.addColorStop(0,`rgba(191,230,255,${.28*atual.luz})`);
-  g.addColorStop(.35,`rgba(74,168,255,${.16*atual.luz})`);
-  g.addColorStop(1,'rgba(74,168,255,0)');
+  g.addColorStop(0,rgba(paletaOrb.orbLight,.28*atual.luz));
+  g.addColorStop(.35,rgba(paletaOrb.orb,.16*atual.luz));
+  g.addColorStop(1,rgba(paletaOrb.orb,0));
   ctx.fillStyle=g;
   ctx.beginPath();
   ctx.arc(cx,cy,raio*1.5,0,7);
@@ -154,7 +242,7 @@ function desenhar(){
   const m = vertices.map(projetar);
   ctx.lineWidth=.7;
   for(const [i,j] of arestas){
-    ctx.strokeStyle=`rgba(100,175,255,${(.04+m[i].f*.22)*atual.luz})`;
+    ctx.strokeStyle=rgba(paletaOrb.orbMesh,(.04+m[i].f*.22)*atual.luz);
     ctx.beginPath();
     ctx.moveTo(m[i].x,m[i].y);
     ctx.lineTo(m[j].x,m[j].y);
@@ -165,23 +253,23 @@ function desenhar(){
   pontos.forEach((p,i)=>{
     const q=projetar(p);
     const pisca=.7+.3*Math.sin(t*3+i);
-    ctx.fillStyle=`rgba(${Math.round(80+q.f*130)},${Math.round(150+q.f*90)},255,${(.15+q.f*.75)*pisca*atual.luz})`;
+    ctx.fillStyle=`rgba(${Math.round(paletaOrb.orbDot[0])},${Math.round(paletaOrb.orbDot[1]+q.f*70)},${Math.round(paletaOrb.orbDot[2])},${(.15+q.f*.75)*pisca*atual.luz})`;
     const s=i%17===0 ? 2.6 : .7+q.f;
     ctx.fillRect(q.x-s/2, q.y-s/2, s, s);
   });
 
   // núcleo brilhante
   const nucleo=ctx.createRadialGradient(cx,cy,0,cx,cy,raio*.38);
-  nucleo.addColorStop(0,`rgba(235,248,255,${.95*atual.luz})`);
-  nucleo.addColorStop(.25,`rgba(74,168,255,${.6*atual.luz})`);
-  nucleo.addColorStop(1,'rgba(74,168,255,0)');
+  nucleo.addColorStop(0,rgba(paletaOrb.orbLight,.95*atual.luz));
+  nucleo.addColorStop(.25,rgba(paletaOrb.orbCore,.6*atual.luz));
+  nucleo.addColorStop(1,rgba(paletaOrb.orb,0));
   ctx.fillStyle=nucleo;
   ctx.beginPath();
   ctx.arc(cx,cy,raio*.38,0,7);
   ctx.fill();
 
   // anel de traços (vira "equalizador" ao falar)
-  ctx.strokeStyle='rgba(140,200,255,.35)';
+  ctx.strokeStyle=rgba(paletaOrb.orbRing,.35);
   ctx.lineWidth=1;
   ctx.beginPath();
   for(let i=0;i<140;i++){
@@ -194,13 +282,20 @@ function desenhar(){
   ctx.stroke();
 
   // arcos externos girando
-  ctx.strokeStyle='rgba(191,230,255,.45)';
+  ctx.strokeStyle=rgba(paletaOrb.orbArc,.45);
   [[1.22,1,1.8],[1.12,-1.4,1.1],[1.27,.6,.7]].forEach(([r,v,tam],i)=>{
     const ini=angulo*v+i*2.2;
     ctx.beginPath();
     ctx.arc(cx,cy,raio*r,ini,ini+tam);
     ctx.stroke();
   });
+
+  // A paleta da esfera acompanha a transição de tema, sem efeitos de partículas extras.
+  if(transicaoTema){
+    const progresso=Math.min(1,(performance.now()-transicaoTema.inicio)/transicaoTema.duracao);
+    if(progresso>=1) transicaoTema=null;
+  }
+
   requestAnimationFrame(desenhar);
 }
 desenhar();
@@ -233,11 +328,17 @@ async function carregarModelos(){
       const nome=typeof n==='string'?n:n.name;
       return `<option value="${nome}">${nome}</option>`;
     }).join('');
+    aplicarTema(escolherTema($('modelo').value));
   }catch(e){
     $('resposta').textContent='Não consegui conectar ao servidor de IA.';
   }
 }
 carregarModelos();
+
+// A troca de modelo também aciona a identidade visual correspondente.
+$('modelo').addEventListener('change',()=>{
+  iniciarTransicaoTema(escolherTema($('modelo').value));
+});
 
 /* ---------- Conversa ---------- */
 const historico=[];
