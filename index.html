@@ -59,6 +59,8 @@ const API_BASE = "https://jarvis-backend.yagogestor06-053.workers.dev";
 
 const NOME = 'Yago';
 
+const CONVERSATION_ID = 'visao-principal';
+
 const $ = id => document.getElementById(id);
 
 /* ---------- Identidade visual dos assistentes ---------- */
@@ -340,63 +342,106 @@ $('modelo').addEventListener('change',()=>{
   iniciarTransicaoTema(escolherTema($('modelo').value));
 });
 
-/* ---------- Conversa ---------- */
-const historico=[];
-let ocupado=false;
 
-async function perguntar(q){
-  if(!API_BASE){
-    $('resposta').textContent='Meu servidor de inteligência artificial ainda não foi conectado. A interface está pronta para receber essa conexão.';
+/* ---------- Conversa persistente ---------- */
+const historico = [];
+let ocupado = false;
+
+async function carregarHistorico() {
+  try {
+    const r = await fetch(
+      `${API_BASE}/history?conversation_id=${encodeURIComponent(CONVERSATION_ID)}`
+    );
+
+    if (!r.ok) throw new Error("Falha ao recuperar histórico.");
+
+    const j = await r.json();
+
+    historico.length = 0;
+
+    for (const m of (j.messages || [])) {
+      historico.push({
+        role: m.role,
+        content: m.content,
+        assistant: m.assistant_name || null,
+        model: m.assistant_id || null
+      });
+    }
+
+    const ultimaResposta = [...historico]
+      .reverse()
+      .find(m => m.role === "assistant");
+
+    if (ultimaResposta) {
+      $('resposta').textContent = ultimaResposta.content;
+    }
+
+    $('status').textContent =
+      `Histórico sincronizado · ${historico.length} mensagens`;
+
+  } catch (e) {
+    $('status').textContent = "Não foi possível sincronizar o histórico.";
+    console.error(e);
+  }
+}
+
+async function perguntar(q) {
+  if (!API_BASE) {
+    $('resposta').textContent =
+      'Meu servidor de inteligência artificial ainda não foi conectado.';
     terminar();
     return;
   }
 
-  ocupado=true;
+  ocupado = true;
   pararMic();
   mudar('pensando');
-  $('resposta').textContent='';
-  historico.push({role:'user',content:q});
+  $('resposta').textContent = '';
 
-  try{
-    const r=await fetch(API_BASE+'/chat',{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        model:$('modelo').value,
-
-messages:[
-    {
-        role:'system',
-        content: SYS() +
-        '\n\nINFORMAÇÕES DO DISPOSITIVO: ' +
-        JSON.stringify(window.JARVIS_DEVICE || {}) +
-        '\nUse essas informações para responder perguntas sobre o aparelho. Não invente especificações que não foram identificadas.'
-    },
-    ...historico.slice(-8)
-]
+  try {
+    const r = await fetch(API_BASE + '/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: $('modelo').value,
+        message: q,
+        conversation_id: CONVERSATION_ID
       })
     });
 
-    const j=await r.json();
-    if(!r.ok)throw new Error(j.details||j.error||r.status);
+    const j = await r.json();
 
-    const a=(j.message?.content||j.reply||'Não consegui responder.')
-      .replace(/<think>[\s\S]*?<\/think>/g,'').trim()||'Não consegui responder.';
+    if (!r.ok) {
+      throw new Error(j.details || j.error || r.status);
+    }
 
-    historico.push({role:'assistant',content:a});
-    $('resposta').textContent=a;
+    const a = (j.message?.content || j.reply || 'Não consegui responder.')
+      .replace(/<think>[\s\S]*?<\/think>/g, '')
+      .trim() || 'Não consegui responder.';
+
+    historico.push({
+      role: 'user',
+      content: q
+    });
+
+    historico.push({
+      role: 'assistant',
+      content: a,
+      assistant: j.assistant?.name || 'Assistente',
+      model: j.model
+    });
+
+    $('resposta').textContent = a;
     falar(a);
-  }catch(e){
-    $('resposta').textContent='Erro de conexão: '+e.message;
+
+  } catch (e) {
+    $('resposta').textContent = 'Erro de conexão: ' + e.message;
     terminar();
   }
 }
 
-function terminar(){
-  ocupado=false;
-  mudar('parado');
-  if(ligado)iniciarMic();
-}
+// Recupera o histórico compartilhado ao abrir a página.
+carregarHistorico();
 
 /* ---------- Voz de saída ---------- */
 function escolherVoz(){
