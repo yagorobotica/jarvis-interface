@@ -15,8 +15,8 @@
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;overflow:hidden;color:var(--texto);font-family:"Segoe UI",system-ui,sans-serif;background:radial-gradient(ellipse at 50% 38%,var(--azul) 0%,var(--fundo2) 38%,var(--fundo) 75%)}
 canvas{position:fixed;inset:0;width:100%;height:100%;cursor:pointer}
-header{position:fixed;top:0;right:0;padding:14px 18px;display:flex;gap:8px;max-width:100%}
-select,input,button{transition:background-color .5s ease,border-color .5s ease,color .5s ease;background-color:rgba(var(--panel-rgb),.4);border:1px solid rgba(var(--accent-rgb),.35);color:var(--texto);border-radius:10px;padding:8px 12px;font:inherit;font-size:14px}
+header{position:fixed;top:0;right:0;padding:14px 18px;display:flex;gap:8px;max-width:100%;z-index:5}
+select,input,button,textarea{transition:background-color .5s ease,border-color .5s ease,color .5s ease;background-color:rgba(var(--panel-rgb),.4);border:1px solid rgba(var(--accent-rgb),.35);color:var(--texto);border-radius:10px;padding:8px 12px;font:inherit;font-size:14px}
 select{max-width:min(70vw,480px);min-width:0}
 button{cursor:pointer}
 button:hover,select:hover{border-color:var(--brilho)}
@@ -28,7 +28,38 @@ footer>*{pointer-events:auto}
 #resposta{max-width:720px;max-height:22vh;overflow:auto;font-size:16px;line-height:1.55;opacity:.92;overflow-wrap:anywhere}
 .linha{display:flex;gap:8px;width:min(720px,100%)}
 .linha input{flex:1;min-width:0}
-@media(max-width:600px){header{left:0;right:0;padding:12px;gap:6px}header select{flex:1;width:0;font-size:12px}header button{font-size:12px;padding:8px}footer{padding:12px 16px 18px}}
+
+/* Painel de memórias */
+#painelMemorias{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.62);backdrop-filter:blur(8px)}
+#painelMemorias.aberto{display:flex}
+.memoria-caixa{width:min(680px,100%);max-height:min(86vh,760px);display:flex;flex-direction:column;gap:14px;padding:20px;border:1px solid rgba(var(--accent-rgb),.5);border-radius:18px;background:linear-gradient(145deg,rgba(var(--panel-rgb),.96),rgba(5,8,25,.97));box-shadow:0 18px 70px rgba(0,0,0,.45);overflow:hidden}
+.memoria-topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.memoria-topo h2{font-size:20px;font-weight:650}
+.memoria-topo p{font-size:12px;opacity:.72;margin-top:3px}
+#fecharMemorias{font-size:20px;line-height:1;padding:7px 11px}
+.memoria-form{display:grid;grid-template-columns:1fr 2fr;gap:9px}
+.memoria-form select{width:100%;max-width:none}
+.memoria-form textarea{grid-column:1/-1;width:100%;min-height:76px;resize:vertical}
+.memoria-acoes{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.memoria-acoes button,.memoria-item button{padding:7px 11px}
+#cancelarEdicao{display:none}
+#memoriaAviso{font-size:12px;min-height:16px;opacity:.8}
+#listaMemorias{overflow:auto;display:flex;flex-direction:column;gap:9px;padding-right:3px;min-height:80px}
+.memoria-item{padding:12px;border:1px solid rgba(var(--accent-rgb),.22);border-radius:12px;background:rgba(0,0,0,.16);display:flex;flex-direction:column;gap:9px}
+.memoria-item-topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.memoria-categoria{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--gelo);opacity:.85}
+.memoria-conteudo{font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.memoria-item-acoes{display:flex;justify-content:flex-end;gap:7px}
+.memoria-vazia{text-align:center;padding:24px 10px;font-size:14px;opacity:.7}
+@media(max-width:600px){
+ header{left:0;right:0;padding:12px;gap:6px}
+ header select{flex:1;width:0;font-size:12px}
+ header button{font-size:12px;padding:8px}
+ footer{padding:12px 16px 18px}
+ .memoria-caixa{padding:15px;max-height:90vh}
+ .memoria-form{grid-template-columns:1fr}
+ .memoria-form textarea{grid-column:auto}
+}
 </style>
 </head>
 <body>
@@ -38,6 +69,7 @@ footer>*{pointer-events:auto}
   <select id="modelo" aria-label="Modelo">
     <option value="">Carregando assistentes…</option>
   </select>
+  <button id="abrirMemorias" type="button">Memórias</button>
   <button id="mic" type="button">Ligar microfone</button>
 </header>
 
@@ -49,6 +81,33 @@ footer>*{pointer-events:auto}
     <input id="texto" placeholder="Ou escreva aqui e aperte Enter" autocomplete="off">
   </div>
 </footer>
+
+<section id="painelMemorias" role="dialog" aria-modal="true" aria-labelledby="tituloMemorias">
+  <div class="memoria-caixa">
+    <div class="memoria-topo">
+      <div>
+        <h2 id="tituloMemorias">Memórias do VISÃO</h2>
+        <p>Informações salvas para os assistentes consultarem nas conversas.</p>
+      </div>
+      <button id="fecharMemorias" type="button" aria-label="Fechar painel">×</button>
+    </div>
+
+    <div class="memoria-form">
+      <select id="categoriaMemoria" aria-label="Categoria da memória">
+        <option value="short">Memória curta</option>
+        <option value="medium">Memória média</option>
+        <option value="long">Memória longa</option>
+      </select>
+      <textarea id="conteudoMemoria" maxlength="2000" placeholder="Escreva uma informação para guardar..." aria-label="Conteúdo da memória"></textarea>
+    </div>
+    <div class="memoria-acoes">
+      <button id="cancelarEdicao" type="button">Cancelar edição</button>
+      <button id="salvarMemoria" type="button">Salvar memória</button>
+    </div>
+    <div id="memoriaAviso" role="status"></div>
+    <div id="listaMemorias"><div class="memoria-vazia">Carregando memórias…</div></div>
+  </div>
+</section>
 
 <script>
 const API_BASE = "https://jarvis-backend.yagogestor06-053.workers.dev";
@@ -227,8 +286,6 @@ const CHAMADA=/\bj[aá]r?v[ie]s\b/i;
 let rec=null,ligado=false,aguardando=false;
 let falaAtual=null;
 
-/* Encerra uma resposta e libera a próxima interação.
-   Se o microfone estava ligado, retoma a escuta após a resposta. */
 function terminar(){
   ocupado=false;
   if(ligado && rec){
@@ -384,6 +441,181 @@ $("texto").addEventListener("keydown",e=>{
   if(e.key==="Enter"&&e.target.value.trim()&&!ocupado){
     const q=e.target.value.trim();e.target.value="";
     $("ouvido").textContent=q;perguntar(q);
+  }
+});
+
+/* ---------- Painel de memórias ---------- */
+let memoriaEmEdicao = null;
+const nomesCategorias = {
+  short: "Memória curta",
+  medium: "Memória média",
+  long: "Memória longa"
+};
+
+function avisarMemoria(texto, erro=false){
+  $("memoriaAviso").textContent=texto;
+  $("memoriaAviso").style.color=erro?"#ff9b9b":"var(--gelo)";
+}
+
+function limparFormularioMemoria(){
+  memoriaEmEdicao=null;
+  $("categoriaMemoria").value="short";
+  $("conteudoMemoria").value="";
+  $("salvarMemoria").textContent="Salvar memória";
+  $("cancelarEdicao").style.display="none";
+}
+
+function abrirPainelMemorias(){
+  $("painelMemorias").classList.add("aberto");
+  document.body.style.overflow="hidden";
+  carregarMemorias();
+  $("conteudoMemoria").focus();
+}
+
+function fecharPainelMemorias(){
+  $("painelMemorias").classList.remove("aberto");
+  document.body.style.overflow="hidden";
+  limparFormularioMemoria();
+  avisarMemoria("");
+}
+
+async function carregarMemorias(){
+  $("listaMemorias").innerHTML='<div class="memoria-vazia">Carregando memórias…</div>';
+  try{
+    const r=await fetch(API_BASE+"/memories");
+    const j=await r.json();
+    if(!r.ok) throw new Error(j.error||"Falha ao consultar memórias.");
+    renderizarMemorias(j.memories||[]);
+  }catch(e){
+    $("listaMemorias").innerHTML='<div class="memoria-vazia">Não foi possível carregar as memórias.</div>';
+    avisarMemoria(e.message,true);
+  }
+}
+
+function renderizarMemorias(memories){
+  const lista=$("listaMemorias");
+  lista.replaceChildren();
+
+  if(!memories.length){
+    const vazio=document.createElement("div");
+    vazio.className="memoria-vazia";
+    vazio.textContent="Nenhuma memória salva ainda. Adicione a primeira acima.";
+    lista.appendChild(vazio);
+    return;
+  }
+
+  memories.forEach(memoria=>{
+    const item=document.createElement("article");
+    item.className="memoria-item";
+
+    const topo=document.createElement("div");
+    topo.className="memoria-item-topo";
+
+    const categoria=document.createElement("span");
+    categoria.className="memoria-categoria";
+    categoria.textContent=nomesCategorias[memoria.category]||memoria.category;
+
+    const id=document.createElement("span");
+    id.className="memoria-categoria";
+    id.textContent="#"+memoria.id;
+    topo.append(categoria,id);
+
+    const conteudo=document.createElement("div");
+    conteudo.className="memoria-conteudo";
+    conteudo.textContent=memoria.content;
+
+    const acoes=document.createElement("div");
+    acoes.className="memoria-item-acoes";
+
+    const editar=document.createElement("button");
+    editar.type="button";
+    editar.textContent="Editar";
+    editar.addEventListener("click",()=>{
+      memoriaEmEdicao=memoria.id;
+      $("categoriaMemoria").value=memoria.category;
+      $("conteudoMemoria").value=memoria.content;
+      $("salvarMemoria").textContent="Atualizar memória";
+      $("cancelarEdicao").style.display="inline-block";
+      avisarMemoria("Editando memória #"+memoria.id);
+      $("conteudoMemoria").focus();
+    });
+
+    const excluir=document.createElement("button");
+    excluir.type="button";
+    excluir.textContent="Excluir";
+    excluir.addEventListener("click",async()=>{
+      if(!confirm("Excluir esta memória permanentemente?")) return;
+      excluir.disabled=true;
+      try{
+        const r=await fetch(API_BASE+"/memories/"+memoria.id,{method:"DELETE"});
+        const j=await r.json();
+        if(!r.ok) throw new Error(j.error||"Não foi possível excluir.");
+        if(memoriaEmEdicao===memoria.id) limparFormularioMemoria();
+        avisarMemoria("Memória excluída.");
+        await carregarMemorias();
+      }catch(e){
+        avisarMemoria(e.message,true);
+        excluir.disabled=false;
+      }
+    });
+
+    acoes.append(editar,excluir);
+    item.append(topo,conteudo,acoes);
+    lista.appendChild(item);
+  });
+}
+
+async function salvarMemoria(){
+  const category=$("categoriaMemoria").value;
+  const content=$("conteudoMemoria").value.trim();
+
+  if(!content){
+    avisarMemoria("Escreva o conteúdo da memória antes de salvar.",true);
+    $("conteudoMemoria").focus();
+    return;
+  }
+
+  const botao=$("salvarMemoria");
+  botao.disabled=true;
+  avisarMemoria(memoriaEmEdicao?"Atualizando memória…":"Salvando memória…");
+
+  try{
+    const editando=memoriaEmEdicao!==null;
+    const url=editando
+      ? API_BASE+"/memories/"+memoriaEmEdicao
+      : API_BASE+"/memories";
+
+    const r=await fetch(url,{
+      method:editando?"PUT":"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({category,content})
+    });
+    const j=await r.json();
+    if(!r.ok) throw new Error(j.error||"Não foi possível salvar a memória.");
+
+    limparFormularioMemoria();
+    avisarMemoria(editando?"Memória atualizada com sucesso.":"Memória salva com sucesso.");
+    await carregarMemorias();
+  }catch(e){
+    avisarMemoria(e.message,true);
+  }finally{
+    botao.disabled=false;
+  }
+}
+
+$("abrirMemorias").addEventListener("click",abrirPainelMemorias);
+$("fecharMemorias").addEventListener("click",fecharPainelMemorias);
+$("cancelarEdicao").addEventListener("click",()=>{
+  limparFormularioMemoria();
+  avisarMemoria("Edição cancelada.");
+});
+$("salvarMemoria").addEventListener("click",salvarMemoria);
+$("painelMemorias").addEventListener("click",e=>{
+  if(e.target===$("painelMemorias")) fecharPainelMemorias();
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape" && $("painelMemorias").classList.contains("aberto")){
+    fecharPainelMemorias();
   }
 });
 
