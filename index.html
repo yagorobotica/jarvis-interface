@@ -317,19 +317,31 @@ $("modelo").addEventListener("change",()=>iniciarTransicaoTema(escolherTema($("m
 
 /* ---------- Histórico persistente ---------- */
 async function carregarHistorico(){
+  // A tela sempre começa limpa.
+  $("resposta").textContent = "";
+  $("ouvido").textContent = "";
+
   try{
     const r=await fetch(`${API_BASE}/history?conversation_id=${encodeURIComponent(CONVERSATION_ID)}`);
     if(!r.ok) throw new Error("Falha ao recuperar histórico ("+r.status+").");
+
     const j=await r.json();
+
+    // O histórico continua sendo carregado na memória do navegador.
+    // Porém, nenhuma resposta antiga é exibida automaticamente.
     historico.length=0;
+
     for(const m of (j.messages||[])){
-      historico.push({role:m.role,content:m.content,assistant:m.assistant_name||null,model:m.assistant_id||null});
+      historico.push({
+        role:m.role,
+        content:m.content,
+        assistant:m.assistant_name||null,
+        model:m.assistant_id||null
+      });
     }
-    // O histórico é carregado em memória, mas não é exibido na tela.
-    // Assim, a página sempre abre limpa e não repete a última resposta.
-    $("ouvido").textContent="";
-    $("resposta").textContent="";
+
     $("status").textContent=`Histórico sincronizado · ${historico.length} mensagens`;
+
   }catch(e){
     $("status").textContent="Não foi possível sincronizar o histórico.";
     console.error("Erro ao carregar histórico:",e);
