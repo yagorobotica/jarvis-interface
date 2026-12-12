@@ -13,23 +13,22 @@
 @property --texto { syntax: "<color>"; inherits: true; initial-value: #eef5ff; }
 :root{transition:--fundo 950ms ease, --fundo2 950ms ease, --azul 950ms ease, --brilho 950ms ease, --gelo 950ms ease, --texto 950ms ease;--fundo:#02051a;--fundo2:#06104a;--azul:#0a1e8a;--brilho:#4aa8ff;--gelo:#bfe6ff;--texto:#eef5ff;--panel-rgb:10,30,120;--accent-rgb:120,180,255}
 *{box-sizing:border-box;margin:0}
-html,body{height:100%;overflow:hidden;color:var(--texto);font-family:"Segoe UI",system-ui,sans-serif;
-  background:radial-gradient(ellipse at 50% 38%,var(--azul) 0%,var(--fundo2) 38%,var(--fundo) 75%)}
+html,body{height:100%;overflow:hidden;color:var(--texto);font-family:"Segoe UI",system-ui,sans-serif;background:radial-gradient(ellipse at 50% 38%,var(--azul) 0%,var(--fundo2) 38%,var(--fundo) 75%)}
 canvas{position:fixed;inset:0;width:100%;height:100%;cursor:pointer}
-header{position:fixed;top:0;right:0;padding:14px 18px;display:flex;gap:8px}
-select,input,button{transition:background-color .5s ease,border-color .5s ease,color .5s ease;background-color:rgba(var(--panel-rgb),.4);border:1px solid rgba(var(--accent-rgb),.35);color:var(--texto);
-  border-radius:10px;padding:8px 12px;font:inherit;font-size:14px}
+header{position:fixed;top:0;right:0;padding:14px 18px;display:flex;gap:8px;max-width:100%}
+select,input,button{transition:background-color .5s ease,border-color .5s ease,color .5s ease;background-color:rgba(var(--panel-rgb),.4);border:1px solid rgba(var(--accent-rgb),.35);color:var(--texto);border-radius:10px;padding:8px 12px;font:inherit;font-size:14px}
+select{max-width:min(70vw,480px);min-width:0}
 button{cursor:pointer}
 button:hover,select:hover{border-color:var(--brilho)}
 :focus-visible{outline:2px solid var(--gelo);outline-offset:2px}
-footer{position:fixed;left:0;right:0;bottom:0;padding:16px 20px 22px;display:flex;flex-direction:column;
-  align-items:center;gap:10px;text-align:center;pointer-events:none}
+footer{position:fixed;left:0;right:0;bottom:0;padding:16px 20px 22px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;pointer-events:none}
 footer>*{pointer-events:auto}
 #status{font-size:13px;color:var(--gelo);opacity:.85}
 #ouvido{font-size:clamp(22px,3.4vw,36px);font-weight:700;min-height:1.3em}
-#resposta{max-width:720px;max-height:22vh;overflow:auto;font-size:16px;line-height:1.55;opacity:.92}
+#resposta{max-width:720px;max-height:22vh;overflow:auto;font-size:16px;line-height:1.55;opacity:.92;overflow-wrap:anywhere}
 .linha{display:flex;gap:8px;width:min(720px,100%)}
 .linha input{flex:1;min-width:0}
+@media(max-width:600px){header{left:0;right:0;padding:12px;gap:6px}header select{flex:1;width:0;font-size:12px}header button{font-size:12px;padding:8px}footer{padding:12px 16px 18px}}
 </style>
 </head>
 <body>
@@ -37,13 +36,13 @@ footer>*{pointer-events:auto}
 
 <header>
   <select id="modelo" aria-label="Modelo">
-    <option value="">Modelo gerenciado pelo servidor</option>
+    <option value="">Carregando assistentes…</option>
   </select>
-  <button id="mic">Ligar microfone</button>
+  <button id="mic" type="button">Ligar microfone</button>
 </header>
 
 <footer>
-  <div id="status">Toque no círculo para começar</div>
+  <div id="status">Conectando ao VISÃO…</div>
   <div id="ouvido"></div>
   <div id="resposta"></div>
   <div class="linha">
@@ -52,528 +51,361 @@ footer>*{pointer-events:auto}
 </footer>
 
 <script>
-// CONFIGURAÇÃO DA NUVEM
-// Será preenchido quando nosso backend estiver hospedado.
-// Não coloque chaves de API neste arquivo público.
-const API_BASE = "https://jarvis-backend.yagogestor06-053.workers.dev"; 
-
-const NOME = 'Yago';
-
-const CONVERSATION_ID = 'visao-principal';
-
+const API_BASE = "https://jarvis-backend.yagogestor06-053.workers.dev";
+const NOME = "Yago";
+const CONVERSATION_ID = "visao-principal";
 const $ = id => document.getElementById(id);
 
 /* ---------- Identidade visual dos assistentes ---------- */
 const temas = {
   jarvis: {
-    fundo:'#02051a', fundo2:'#06104a', azul:'#0a1e8a',
-    brilho:'#4aa8ff', gelo:'#bfe6ff', texto:'#eef5ff',
+    fundo:"#02051a", fundo2:"#06104a", azul:"#0a1e8a",
+    brilho:"#4aa8ff", gelo:"#bfe6ff", texto:"#eef5ff",
     panel:[10,30,120], accent:[120,180,255],
     orb:[74,168,255], orbLight:[191,230,255], orbMesh:[100,175,255],
     orbDot:[80,150,255], orbCore:[74,168,255], orbRing:[140,200,255],
-    orbArc:[191,230,255], wave:['#4aa8ff','#bfe6ff']
+    orbArc:[191,230,255]
   },
   friday: {
-    fundo:'#160704', fundo2:'#401307', azul:'#a83b0b',
-    brilho:'#ff8a24', gelo:'#ffd0a0', texto:'#fff1e5',
+    fundo:"#160704", fundo2:"#401307", azul:"#a83b0b",
+    brilho:"#ff8a24", gelo:"#ffd0a0", texto:"#fff1e5",
     panel:[105,32,8], accent:[255,125,45],
     orb:[255,105,25], orbLight:[255,190,115], orbMesh:[255,105,35],
     orbDot:[255,115,30], orbCore:[255,80,20], orbRing:[255,145,75],
-    orbArc:[255,195,130], wave:['#ff9a2e','#ff3b24']
+    orbArc:[255,195,130]
   },
   dume: {
-    fundo:'#07101b', fundo2:'#243b4b', azul:'#8aa9bb',
-    brilho:'#d9f3ff', gelo:'#ffffff', texto:'#f4fbff',
+    fundo:"#07101b", fundo2:"#243b4b", azul:"#8aa9bb",
+    brilho:"#d9f3ff", gelo:"#ffffff", texto:"#f4fbff",
     panel:[115,155,175], accent:[220,245,255],
     orb:[185,225,245], orbLight:[255,255,255], orbMesh:[180,225,245],
     orbDot:[210,240,255], orbCore:[225,245,255], orbRing:[225,245,255],
-    orbArc:[245,252,255], wave:['#d8f4ff','#ffffff']
+    orbArc:[245,252,255]
   },
   apertus: {
-    fundo:'#09051b', fundo2:'#21104b', azul:'#5426a0',
-    brilho:'#a875ff', gelo:'#dfc8ff', texto:'#f5edff',
+    fundo:"#09051b", fundo2:"#21104b", azul:"#5426a0",
+    brilho:"#a875ff", gelo:"#dfc8ff", texto:"#f5edff",
     panel:[65,30,120], accent:[170,125,255],
     orb:[160,100,255], orbLight:[225,195,255], orbMesh:[155,110,255],
     orbDot:[180,125,255], orbCore:[175,95,255], orbRing:[195,155,255],
-    orbArc:[225,200,255], wave:['#a875ff','#e2c8ff']
+    orbArc:[225,200,255]
   }
 };
+
 let temaAtual = temas.jarvis;
 let paletaOrb = temas.jarvis;
 let transicaoTema = null;
 
-const rgbHex = hex => {
-  const v=hex.replace('#','');
-  return [parseInt(v.slice(0,2),16),parseInt(v.slice(2,4),16),parseInt(v.slice(4,6),16)];
-};
 const misturar = (a,b,p) => a.map((v,i)=>Math.round(v+(b[i]-v)*p));
 const rgba = (c,a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
 function aplicarTema(p){
   const root=document.documentElement;
-  for(const k of ['fundo','fundo2','azul','brilho','gelo','texto']) root.style.setProperty('--'+k,p[k]);
-  root.style.setProperty('--panel-rgb',p.panel.join(','));
-  root.style.setProperty('--accent-rgb',p.accent.join(','));
+  for(const k of ["fundo","fundo2","azul","brilho","gelo","texto"]) root.style.setProperty("--"+k,p[k]);
+  root.style.setProperty("--panel-rgb",p.panel.join(","));
+  root.style.setProperty("--accent-rgb",p.accent.join(","));
   temaAtual=p;
 }
-
 function escolherTema(modelo){
-  const m=(modelo||'').toLowerCase();
-  if(m.includes('gemma')) return temas.friday;
-  if(m.includes('granite') || m.includes('ibm')) return temas.dume;
-  if(m.includes('apertus')) return temas.apertus;
+  const m=(modelo||"").toLowerCase();
+  if(m.includes("gemma")) return temas.friday;
+  if(m.includes("granite") || m.includes("ibm")) return temas.dume;
+  if(m.includes("apertus")) return temas.apertus;
   return temas.jarvis;
 }
-
 function iniciarTransicaoTema(destino){
   if(!destino || destino===temaAtual) return;
-  const origem=paletaOrb;
-  transicaoTema={origem,destino,inicio:performance.now(),duracao:950};
+  transicaoTema={origem:paletaOrb,destino,inicio:performance.now(),duracao:950};
   aplicarTema(destino);
 }
 
-const SYS = () => `Você é o J.A.R.V.I.S., assistente pessoal de ${NOME}.
-
-Responda sempre em português brasileiro.
-Seja natural, inteligente, educado e objetivo.
-
-Adapte o tamanho da resposta à complexidade da pergunta.
-Prefira respostas curtas quando forem suficientes, mas nunca sacrifique informações importantes para economizar palavras.
-
-Quando o usuário solicitar textos longos, explicações detalhadas, análises ou conteúdos extensos, desenvolva a resposta adequadamente.
-
-Não imponha limites arbitrários de frases ou parágrafos.
-Não invente informações.
-
-Agora é ${new Date().toLocaleString('pt-BR',{dateStyle:'full',timeStyle:'short'})}.`;
-
-
 /* ---------- Esfera de partículas ---------- */
-const cv = $('orb'), ctx = cv.getContext('2d');
-let estado = 'parado', t = 0;
-const lento = matchMedia('(prefers-reduced-motion: reduce)').matches ? .4 : 1;
-
-// giro = velocidade de rotação, raio = tamanho, onda = ondulação, luz = brilho
-const modos = {
-  parado:  {giro:.08, raio:1,    onda:.015, luz:.7},
-  ouvindo: {giro:.25, raio:1.07, onda:.05,  luz:.85},
-  pensando:{giro:2.2, raio:.92,  onda:.03,  luz:1},
-  falando: {giro:.4,  raio:1.18, onda:.06,  luz:1}
+const cv=$("orb"), ctx=cv.getContext("2d");
+let estado="parado", t=0;
+const lento=matchMedia("(prefers-reduced-motion: reduce)").matches?.4:1;
+const modos={
+  parado:{giro:.08,raio:1,onda:.015,luz:.7},
+  ouvindo:{giro:.25,raio:1.07,onda:.05,luz:.85},
+  pensando:{giro:2.2,raio:.92,onda:.03,luz:1},
+  falando:{giro:.4,raio:1.18,onda:.06,luz:1}
 };
-const atual = {...modos.parado};
-let angulo = 0;
-
-// pontos distribuídos por igual na superfície de uma esfera
-const esfera = total => Array.from({length:total},(_,i)=>{
-  const y = 1 - (i+.5)/total*2;
-  const r = Math.sqrt(1-y*y);
-  const a = i*Math.PI*(3-Math.sqrt(5));
-  return {x:Math.cos(a)*r, y, z:Math.sin(a)*r};
+const atual={...modos.parado};
+let angulo=0;
+const esfera=total=>Array.from({length:total},(_,i)=>{
+  const y=1-(i+.5)/total*2, r=Math.sqrt(1-y*y), a=i*Math.PI*(3-Math.sqrt(5));
+  return {x:Math.cos(a)*r,y,z:Math.sin(a)*r};
 });
-const pontos = esfera(900);
-const vertices = esfera(180);
-
-// liga cada vértice aos vizinhos próximos
-const arestas = [];
+const pontos=esfera(900), vertices=esfera(180), arestas=[];
 vertices.forEach((a,i)=>vertices.forEach((b,j)=>{
-  if(j>i && Math.hypot(a.x-b.x, a.y-b.y, a.z-b.z)<.34) arestas.push([i,j]);
+  if(j>i && Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<.34) arestas.push([i,j]);
 }));
-
 function ajustar(){
   const d=devicePixelRatio||1;
-  cv.width=innerWidth*d;
-  cv.height=innerHeight*d;
+  cv.width=innerWidth*d; cv.height=innerHeight*d;
   ctx.setTransform(d,0,0,d,0,0);
 }
-addEventListener('resize', ajustar);
-ajustar();
+addEventListener("resize",ajustar); ajustar();
 
 function desenhar(){
-  // A esfera mantém o desenho original e apenas acompanha a troca de cores.
   if(transicaoTema){
     const p=Math.min(1,(performance.now()-transicaoTema.inicio)/transicaoTema.duracao);
     const origem=transicaoTema.origem, destino=transicaoTema.destino;
     paletaOrb={};
-    for(const k of ['orb','orbLight','orbMesh','orbDot','orbCore','orbRing','orbArc']){
-      paletaOrb[k]=misturar(origem[k],destino[k],p);
-    }
-    if(p>=1){ paletaOrb=destino; transicaoTema=null; }
-  } else {
-    paletaOrb=temaAtual;
-  }
+    for(const k of ["orb","orbLight","orbMesh","orbDot","orbCore","orbRing","orbArc"]) paletaOrb[k]=misturar(origem[k],destino[k],p);
+    if(p>=1){paletaOrb=destino;transicaoTema=null;}
+  }else paletaOrb=temaAtual;
 
-  // transição suave entre os estados
-  const alvo = modos[estado] || modos.parado;
-  for(const k in atual) atual[k] += (alvo[k]-atual[k])*.05;
-  t += .016*lento;
-  angulo += .016*atual.giro*lento;
+  const alvo=modos[estado]||modos.parado;
+  for(const k in atual) atual[k]+=(alvo[k]-atual[k])*.05;
+  t+=.016*lento; angulo+=.016*atual.giro*lento;
 
-  const w=innerWidth, h=innerHeight, cx=w/2, cy=h*.4, base=Math.min(w,h*.8)*.27;
-  const pulso = estado==='falando'
-    ? (.04*Math.sin(t*8)+.02*Math.sin(t*13))*lento
-    : .015*Math.sin(t*1.4);
-  const raio = base*(atual.raio+pulso);
-
-  ctx.clearRect(0,0,w,h);
-  ctx.globalCompositeOperation='lighter';
+  const w=innerWidth,h=innerHeight,cx=w/2,cy=h*.4,base=Math.min(w,h*.8)*.27;
+  const pulso=estado==="falando" ? (.04*Math.sin(t*8)+.02*Math.sin(t*13))*lento : .015*Math.sin(t*1.4);
+  const raio=base*(atual.raio+pulso);
+  ctx.clearRect(0,0,w,h); ctx.globalCompositeOperation="lighter";
 
   const g=ctx.createRadialGradient(cx,cy,0,cx,cy,raio*1.5);
   g.addColorStop(0,rgba(paletaOrb.orbLight,.28*atual.luz));
   g.addColorStop(.35,rgba(paletaOrb.orb,.16*atual.luz));
   g.addColorStop(1,rgba(paletaOrb.orb,0));
-  ctx.fillStyle=g;
-  ctx.beginPath();
-  ctx.arc(cx,cy,raio*1.5,0,7);
-  ctx.fill();
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,raio*1.5,0,7); ctx.fill();
 
-  const cosY=Math.cos(angulo), sinY=Math.sin(angulo);
-  const cosX=Math.cos(.4), sinX=Math.sin(.4);
-
-  // gira, ondula e projeta um ponto na tela
-  const projetar = p => {
+  const cosY=Math.cos(angulo),sinY=Math.sin(angulo),cosX=Math.cos(.4),sinX=Math.sin(.4);
+  const projetar=p=>{
     const n=1+atual.onda*(Math.sin(p.y*7+t*6)+Math.sin(p.x*5-t*4))*.6;
-    const x=p.x*cosY-p.z*sinY;
-    const z0=p.x*sinY+p.z*cosY;
-    const y=p.y*cosX-z0*sinX;
-    const z=p.y*sinX+z0*cosX;
-    const e=raio*n*(1+z*.1);
-    return {x:cx+x*e, y:cy+y*e, f:(z+1)/2}; // f: 0 = atrás, 1 = na frente
+    const x=p.x*cosY-p.z*sinY,z0=p.x*sinY+p.z*cosY;
+    const y=p.y*cosX-z0*sinX,z=p.y*sinX+z0*cosX,e=raio*n*(1+z*.1);
+    return {x:cx+x*e,y:cy+y*e,f:(z+1)/2};
   };
-
-  // malha de linhas
-  const m = vertices.map(projetar);
+  const m=vertices.map(projetar);
   ctx.lineWidth=.7;
   for(const [i,j] of arestas){
     ctx.strokeStyle=rgba(paletaOrb.orbMesh,(.04+m[i].f*.22)*atual.luz);
-    ctx.beginPath();
-    ctx.moveTo(m[i].x,m[i].y);
-    ctx.lineTo(m[j].x,m[j].y);
-    ctx.stroke();
+    ctx.beginPath();ctx.moveTo(m[i].x,m[i].y);ctx.lineTo(m[j].x,m[j].y);ctx.stroke();
   }
-
-  // pontos que piscam
   pontos.forEach((p,i)=>{
-    const q=projetar(p);
-    const pisca=.7+.3*Math.sin(t*3+i);
+    const q=projetar(p),pisca=.7+.3*Math.sin(t*3+i);
     ctx.fillStyle=`rgba(${Math.round(paletaOrb.orbDot[0])},${Math.round(paletaOrb.orbDot[1]+q.f*70)},${Math.round(paletaOrb.orbDot[2])},${(.15+q.f*.75)*pisca*atual.luz})`;
-    const s=i%17===0 ? 2.6 : .7+q.f;
-    ctx.fillRect(q.x-s/2, q.y-s/2, s, s);
+    const s=i%17===0?2.6:.7+q.f;
+    ctx.fillRect(q.x-s/2,q.y-s/2,s,s);
   });
-
-  // núcleo brilhante
   const nucleo=ctx.createRadialGradient(cx,cy,0,cx,cy,raio*.38);
   nucleo.addColorStop(0,rgba(paletaOrb.orbLight,.95*atual.luz));
   nucleo.addColorStop(.25,rgba(paletaOrb.orbCore,.6*atual.luz));
   nucleo.addColorStop(1,rgba(paletaOrb.orb,0));
-  ctx.fillStyle=nucleo;
-  ctx.beginPath();
-  ctx.arc(cx,cy,raio*.38,0,7);
-  ctx.fill();
+  ctx.fillStyle=nucleo;ctx.beginPath();ctx.arc(cx,cy,raio*.38,0,7);ctx.fill();
 
-  // anel de traços (vira "equalizador" ao falar)
-  ctx.strokeStyle=rgba(paletaOrb.orbRing,.35);
-  ctx.lineWidth=1;
-  ctx.beginPath();
+  ctx.strokeStyle=rgba(paletaOrb.orbRing,.35);ctx.lineWidth=1;ctx.beginPath();
   for(let i=0;i<140;i++){
-    const a=i/140*Math.PI*2+angulo*.15;
-    const r1=raio*1.13;
+    const a=i/140*Math.PI*2+angulo*.15,r1=raio*1.13;
     const r2=r1+raio*(.04+atual.onda*Math.abs(Math.sin(i*1.7+t*7)));
-    ctx.moveTo(cx+Math.cos(a)*r1, cy+Math.sin(a)*r1);
-    ctx.lineTo(cx+Math.cos(a)*r2, cy+Math.sin(a)*r2);
+    ctx.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);
+    ctx.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);
   }
   ctx.stroke();
-
-  // arcos externos girando
   ctx.strokeStyle=rgba(paletaOrb.orbArc,.45);
   [[1.22,1,1.8],[1.12,-1.4,1.1],[1.27,.6,.7]].forEach(([r,v,tam],i)=>{
-    const ini=angulo*v+i*2.2;
-    ctx.beginPath();
-    ctx.arc(cx,cy,raio*r,ini,ini+tam);
-    ctx.stroke();
+    const ini=angulo*v+i*2.2;ctx.beginPath();ctx.arc(cx,cy,raio*r,ini,ini+tam);ctx.stroke();
   });
-
-  // A paleta da esfera acompanha a transição de tema, sem efeitos de partículas extras.
-  if(transicaoTema){
-    const progresso=Math.min(1,(performance.now()-transicaoTema.inicio)/transicaoTema.duracao);
-    if(progresso>=1) transicaoTema=null;
-  }
-
   requestAnimationFrame(desenhar);
 }
 desenhar();
 
-const rotulos = {
-  parado:'Toque no círculo para começar',
-  ouvindo:'Ouvindo. Diga “Jarvis” e o que quiser.',
-  pensando:'Pensando…',
-  falando:'Falando…'
+const rotulos={
+  parado:"Toque no círculo para começar",
+  ouvindo:"Ouvindo. Diga “Jarvis” e o que quiser.",
+  pensando:"Pensando…",
+  falando:"Falando…"
 };
-function mudar(e){
-  estado=e;
-  $('status').textContent=rotulos[e];
+function mudar(e){estado=e;$("status").textContent=rotulos[e]||e;}
+
+/* ---------- Estado da conversa e microfone ---------- */
+const historico=[];
+let ocupado=false;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const CHAMADA=/\bj[aá]r?v[ie]s\b/i;
+let rec=null,ligado=false,aguardando=false;
+let falaAtual=null;
+
+/* Encerra uma resposta e libera a próxima interação.
+   Se o microfone estava ligado, retoma a escuta após a resposta. */
+function terminar(){
+  ocupado=false;
+  if(ligado && rec){
+    try{rec.start();mudar("ouvindo");return;}catch(_){}
+  }
+  mudar("parado");
 }
 
 /* ---------- Modelos da nuvem ---------- */
 async function carregarModelos(){
-  if(!API_BASE){
-    $('resposta').textContent='Interface carregada. Aguardando configuração do servidor de IA.';
-    return;
-  }
-
   try{
-    const r=await fetch(API_BASE+'/models');
-    if(!r.ok)throw new Error('Falha ao carregar modelos');
-    const j=await r.json();
-    
-const nomes = j.models || [];
-const assistentes = j.assistants || {};
-
-$('modelo').innerHTML = nomes.map(id => {
-  const a = assistentes[id];
-  const nome = a?.name || id;
-
-  return `<option value="${id}">${nome} — ${id}</option>`;
-}).join('');
-
-$('modelo').value = j.default || nomes[0];
-
-aplicarTema(escolherTema($('modelo').value));
-
+    const r=await fetch(API_BASE+"/models");
+    if(!r.ok) throw new Error("Falha ao carregar modelos ("+r.status+").");
+    const j=await r.json(),nomes=j.models||[],assistentes=j.assistants||{};
+    $("modelo").innerHTML=nomes.map(id=>{
+      const a=assistentes[id],nome=a?.name||id;
+      return `<option value="${id}">${nome} — ${id}</option>`;
+    }).join("");
+    $("modelo").value=j.default||nomes[0]||"";
+    aplicarTema(escolherTema($("modelo").value));
+    if(!nomes.length) throw new Error("O servidor não informou modelos disponíveis.");
   }catch(e){
-    $('resposta').textContent='Não consegui conectar ao servidor de IA.';
-  }
-}
-carregarModelos();
-
-// A troca de modelo também aciona a identidade visual correspondente.
-$('modelo').addEventListener('change',()=>{
-  iniciarTransicaoTema(escolherTema($('modelo').value));
-});
-
-
-/* ---------- Conversa persistente ---------- */
-const historico = [];
-let ocupado = false;
-
-async function carregarHistorico() {
-  try {
-    const r = await fetch(
-      `${API_BASE}/history?conversation_id=${encodeURIComponent(CONVERSATION_ID)}`
-    );
-
-    if (!r.ok) throw new Error("Falha ao recuperar histórico.");
-
-    const j = await r.json();
-
-    historico.length = 0;
-
-    for (const m of (j.messages || [])) {
-      historico.push({
-        role: m.role,
-        content: m.content,
-        assistant: m.assistant_name || null,
-        model: m.assistant_id || null
-      });
-    }
-
-    const ultimaResposta = [...historico]
-      .reverse()
-      .find(m => m.role === "assistant");
-
-    if (ultimaResposta) {
-      $('resposta').textContent = ultimaResposta.content;
-    }
-
-    $('status').textContent =
-      `Histórico sincronizado · ${historico.length} mensagens`;
-
-  } catch (e) {
-    $('status').textContent = "Não foi possível sincronizar o histórico.";
+    $("status").textContent="Não foi possível carregar os modelos.";
+    $("resposta").textContent="Erro ao conectar aos modelos: "+e.message;
     console.error(e);
   }
 }
+$("modelo").addEventListener("change",()=>iniciarTransicaoTema(escolherTema($("modelo").value)));
 
-async function perguntar(q) {
-  if (!API_BASE) {
-    $('resposta').textContent =
-      'Meu servidor de inteligência artificial ainda não foi conectado.';
-    terminar();
-    return;
-  }
-
-  ocupado = true;
-  pararMic();
-  mudar('pensando');
-  $('resposta').textContent = '';
-
-  try {
-    const r = await fetch(API_BASE + '/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: $('modelo').value,
-        message: q,
-        conversation_id: CONVERSATION_ID
-      })
-    });
-
-    const j = await r.json();
-
-    if (!r.ok) {
-      throw new Error(j.details || j.error || r.status);
+/* ---------- Histórico persistente ---------- */
+async function carregarHistorico(){
+  try{
+    const r=await fetch(`${API_BASE}/history?conversation_id=${encodeURIComponent(CONVERSATION_ID)}`);
+    if(!r.ok) throw new Error("Falha ao recuperar histórico ("+r.status+").");
+    const j=await r.json();
+    historico.length=0;
+    for(const m of (j.messages||[])){
+      historico.push({role:m.role,content:m.content,assistant:m.assistant_name||null,model:m.assistant_id||null});
     }
-
-    const a = (j.message?.content || j.reply || 'Não consegui responder.')
-      .replace(/<think>[\s\S]*?<\/think>/g, '')
-      .trim() || 'Não consegui responder.';
-
-    historico.push({
-      role: 'user',
-      content: q
-    });
-
-    historico.push({
-      role: 'assistant',
-      content: a,
-      assistant: j.assistant?.name || 'Assistente',
-      model: j.model
-    });
-
-    $('resposta').textContent = a;
-    falar(a);
-
-  } catch (e) {
-    $('resposta').textContent = 'Erro de conexão: ' + e.message;
-    terminar();
+    const ultimaResposta=[...historico].reverse().find(m=>m.role==="assistant");
+    if(ultimaResposta) $("resposta").textContent=ultimaResposta.content;
+    $("status").textContent=`Histórico sincronizado · ${historico.length} mensagens`;
+  }catch(e){
+    $("status").textContent="Não foi possível sincronizar o histórico.";
+    console.error("Erro ao carregar histórico:",e);
   }
 }
-
-// Recupera o histórico compartilhado ao abrir a página.
-carregarHistorico();
 
 /* ---------- Voz de saída ---------- */
 function escolherVoz(){
+  if(!("speechSynthesis" in window)) return null;
   const v=speechSynthesis.getVoices();
   return v.find(x=>/pt-BR/i.test(x.lang)&&/natural|francisca|antonio|google/i.test(x.name))
-    ||v.find(x=>/^pt/i.test(x.lang));
+    ||v.find(x=>/^pt/i.test(x.lang))||null;
 }
-
 function falar(texto){
-  const u=new SpeechSynthesisUtterance(texto.replace(/[*_#`]/g,''));
-  u.lang='pt-BR';
-  const v=escolherVoz();
-  if(v)u.voice=v;
-  u.rate=1.05;
-  u.onstart=()=>mudar('falando');
-  u.onend=u.onerror=terminar;
+  if(!("speechSynthesis" in window)){terminar();return;}
+  if(falaAtual){falaAtual.onend=null;falaAtual.onerror=null;}
   speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(texto.replace(/[*_#`]/g,""));
+  falaAtual=u;u.lang="pt-BR";
+  const v=escolherVoz();if(v)u.voice=v;
+  u.rate=1.05;
+  u.onstart=()=>mudar("falando");
+  u.onend=()=>{if(falaAtual===u){falaAtual=null;terminar();}};
+  u.onerror=()=>{if(falaAtual===u){falaAtual=null;terminar();}};
   speechSynthesis.speak(u);
 }
 
+/* ---------- Envio de mensagens ---------- */
+async function perguntar(q){
+  q=(q||"").trim();
+  if(!q||ocupado)return;
+  if(!API_BASE){
+    $("resposta").textContent="Meu servidor de inteligência artificial ainda não foi conectado.";
+    terminar();return;
+  }
+  ocupado=true;
+  pararMic();
+  mudar("pensando");
+  $("resposta").textContent="";
+  try{
+    const r=await fetch(API_BASE+"/chat",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:$("modelo").value,message:q,conversation_id:CONVERSATION_ID})
+    });
+    const j=await r.json();
+    if(!r.ok) throw new Error(j.details||j.error||("Erro HTTP "+r.status));
+    const a=(j.message?.content||j.reply||"Não consegui responder.")
+      .replace(/<think>[\s\S]*?<\/think>/g,"").trim()||"Não consegui responder.";
+    historico.push({role:"user",content:q});
+    historico.push({role:"assistant",content:a,assistant:j.assistant?.name||"Assistente",model:j.model});
+    $("resposta").textContent=a;
+    falar(a);
+  }catch(e){
+    $("resposta").textContent="Erro de conexão: "+e.message;
+    terminar();
+  }
+}
+
 /* ---------- Voz de entrada ---------- */
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-const CHAMADA=/\bj[aá]r?v[ie]s\b/i;
-let rec=null, ligado=false, aguardando=false;
-
 function tratar(txt){
-  $('ouvido').textContent=txt;
+  $("ouvido").textContent=txt;
   if(ocupado)return;
-
   let cmd;
-  if(aguardando){
-    cmd=txt;
-    aguardando=false;
-  }else{
-    const m=txt.match(CHAMADA);
-    if(!m)return;
-    cmd=txt.slice(m.index+m[0].length).replace(/^[\s,.!?:;-]+/,'');
+  if(aguardando){cmd=txt;aguardando=false;}
+  else{
+    const m=txt.match(CHAMADA);if(!m)return;
+    cmd=txt.slice(m.index+m[0].length).replace(/^[\s,.!?:;-]+/,"");
   }
-
-  if(!cmd){
-    aguardando=true;
-    $('resposta').textContent='Pois não?';
-    return;
-  }
+  if(!cmd){aguardando=true;$("resposta").textContent="Pois não?";return;}
   perguntar(cmd);
 }
-
 function iniciarMic(){
   if(!SR){
-    $('resposta').textContent='Este navegador não tem reconhecimento de voz. Use o Chrome ou o Edge.';
-    return;
+    $("resposta").textContent="Este navegador não tem reconhecimento de voz. Use o Chrome ou o Edge.";
+    ligado=false;$("mic").textContent="Ligar microfone";return;
   }
-
-  rec=new SR();
-  rec.lang='pt-BR';
-  rec.continuous=true;
-  rec.interimResults=false;
-
+  if(rec)return;
+  rec=new SR();rec.lang="pt-BR";rec.continuous=true;rec.interimResults=false;
   rec.onresult=e=>tratar(e.results[e.results.length-1][0].transcript.trim());
-  rec.onstart=()=>{if(!ocupado)mudar('ouvindo')};
+  rec.onstart=()=>{if(!ocupado)mudar("ouvindo");};
   rec.onend=()=>{
-    if(ligado&&!ocupado)setTimeout(()=>{try{rec.start()}catch(_){}},300);
-  };
-  rec.onerror=e=>{
-    if(e.error==='not-allowed'){
-      ligado=false;
-      $('mic').textContent='Ligar microfone';
-      $('resposta').textContent='Permita o microfone no navegador.';
+    if(ligado&&!ocupado){
+      try{rec.start();}catch(_){}
     }
   };
-  try{rec.start()}catch(_){}
+  rec.onerror=e=>{
+    if(e.error==="not-allowed"){
+      ligado=false;$("mic").textContent="Ligar microfone";
+      $("resposta").textContent="Permita o microfone no navegador.";
+      mudar("parado");
+    }
+  };
+  try{rec.start();}catch(e){console.warn("Não foi possível iniciar o microfone:",e);}
 }
-
 function pararMic(){
-  try{rec&&rec.stop()}catch(_){}
+  if(rec){try{rec.stop();}catch(_){}}
 }
-
 function alternarMic(){
   ligado=!ligado;
-  $('mic').textContent=ligado?'Desligar microfone':'Ligar microfone';
-  if(ligado)iniciarMic();
-  else{
-    pararMic();
-    mudar('parado');
-  }
+  $("mic").textContent=ligado?"Desligar microfone":"Ligar microfone";
+  if(ligado){rec=null;iniciarMic();}
+  else{pararMic();mudar("parado");}
 }
-
-$('mic').onclick=alternarMic;
-cv.onclick=()=>{
-  if(!ligado)alternarMic();
-  else{
-    aguardando=true;
-    $('resposta').textContent='Pode falar…';
-  }
-};
-
-$('texto').addEventListener('keydown',e=>{
-  if(e.key==='Enter'&&e.target.value.trim()&&!ocupado){
-    const q=e.target.value.trim();
-    e.target.value='';
-    $('ouvido').textContent=q;
-    perguntar(q);
+$("mic").addEventListener("click",alternarMic);
+cv.addEventListener("click",()=>{
+  if(!ligado) alternarMic();
+  else{aguardando=true;$("resposta").textContent="Pode falar…";}
+});
+$("texto").addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&e.target.value.trim()&&!ocupado){
+    const q=e.target.value.trim();e.target.value="";
+    $("ouvido").textContent=q;perguntar(q);
   }
 });
-speechSynthesis.onvoiceschanged=()=>{};
 
-// ==================================
-// JARVIS - DIAGNÓSTICO DO DISPOSITIVO
-// ==================================
-
-function diagnosticarDispositivo() {
-    return {
-        navegador: navigator.userAgent,
-        plataforma: navigator.platform,
-        memoriaRAM: navigator.deviceMemory || "Não identificada",
-        processadores: navigator.hardwareConcurrency || "Não identificado",
-        webGPU: !!navigator.gpu,
-        online: navigator.onLine,
-        idioma: navigator.language
-    };
+/* ---------- Inicialização ---------- */
+async function iniciar(){
+  await Promise.all([carregarModelos(),carregarHistorico()]);
 }
+iniciar();
+if("speechSynthesis" in window) speechSynthesis.onvoiceschanged=()=>{};
 
-window.JARVIS_DEVICE = diagnosticarDispositivo();
-
+function diagnosticarDispositivo(){
+  return {
+    navegador:navigator.userAgent,
+    plataforma:navigator.platform,
+    memoriaRAM:navigator.deviceMemory||"Não identificada",
+    processadores:navigator.hardwareConcurrency||"Não identificado",
+    webGPU:!!navigator.gpu,
+    online:navigator.onLine,
+    idioma:navigator.language
+  };
+}
+window.JARVIS_DEVICE=diagnosticarDispositivo();
 </script>
 </body>
 </html>
