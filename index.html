@@ -324,13 +324,21 @@ async function carregarModelos(){
     const r=await fetch(API_BASE+'/models');
     if(!r.ok)throw new Error('Falha ao carregar modelos');
     const j=await r.json();
-    const nomes=j.models||[];
+    
+const nomes = j.models || [];
+const assistentes = j.assistants || {};
 
-    $('modelo').innerHTML=nomes.map(n=>{
-      const nome=typeof n==='string'?n:n.name;
-      return `<option value="${nome}">${nome}</option>`;
-    }).join('');
-    aplicarTema(escolherTema($('modelo').value));
+$('modelo').innerHTML = nomes.map(id => {
+  const a = assistentes[id];
+  const nome = a?.name || id;
+
+  return `<option value="${id}">${nome} — ${id}</option>`;
+}).join('');
+
+$('modelo').value = j.default || nomes[0];
+
+aplicarTema(escolherTema($('modelo').value));
+
   }catch(e){
     $('resposta').textContent='Não consegui conectar ao servidor de IA.';
   }
