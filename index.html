@@ -325,8 +325,10 @@ async function carregarHistorico(){
     for(const m of (j.messages||[])){
       historico.push({role:m.role,content:m.content,assistant:m.assistant_name||null,model:m.assistant_id||null});
     }
-    const ultimaResposta=[...historico].reverse().find(m=>m.role==="assistant");
-    if(ultimaResposta) $("resposta").textContent=ultimaResposta.content;
+    // O histórico é carregado em memória, mas não é exibido na tela.
+    // Assim, a página sempre abre limpa e não repete a última resposta.
+    $("ouvido").textContent="";
+    $("resposta").textContent="";
     $("status").textContent=`Histórico sincronizado · ${historico.length} mensagens`;
   }catch(e){
     $("status").textContent="Não foi possível sincronizar o histórico.";
