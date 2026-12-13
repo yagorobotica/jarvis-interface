@@ -30,9 +30,19 @@ html,body{
 
 canvas{position:fixed;inset:0;width:100%;height:100%;cursor:pointer}
 
+/* Cabeçalho */
 header{
-  position:fixed;top:0;right:0;padding:14px 18px;
-  display:flex;align-items:center;gap:8px;max-width:100%;z-index:5
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  width:100%;
+  padding:14px 18px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  z-index:5;
 }
 
 select,input,button,textarea{
@@ -48,38 +58,53 @@ button:hover,select:hover{border-color:var(--brilho)}
 :focus-visible{outline:2px solid var(--gelo);outline-offset:2px}
 
 /* Seletor visual dos assistentes */
-.assistente-seletor{position:relative;min-width:48px}
+.assistente-seletor{
+  position:relative;
+  flex-shrink:0;
+}
 
 #abrirSeletor{
-  display:flex;align-items:center;justify-content:center;gap:9px;
-  min-width:48px;height:42px;padding:6px 11px;
-  border-color:rgba(var(--accent-rgb),.55);
-  background:rgba(var(--panel-rgb),.55);
-  box-shadow:0 0 13px rgba(var(--accent-rgb),.13)
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:46px;
+  height:46px;
+  padding:3px;
+  border-radius:50%;
+  border:1px solid rgba(var(--accent-rgb),.45);
+  background:transparent;
+  box-shadow:0 0 13px rgba(var(--accent-rgb),.13);
 }
 
 .assistente-miniatura{
-  width:25px;height:25px;border-radius:50%;
-  object-fit:cover;flex-shrink:0;
+  width:39px;
+  height:39px;
+  border-radius:50%;
+  object-fit:cover;
+  flex-shrink:0;
   border:1px solid rgba(var(--accent-rgb),.7);
-  box-shadow:0 0 12px rgba(var(--accent-rgb),.5)
+  box-shadow:0 0 12px rgba(var(--accent-rgb),.5);
 }
 
 .assistente-indicador{
-  width:7px;height:7px;border-radius:50%;
-  background:var(--brilho);
-  box-shadow:0 0 10px var(--brilho)
+  display:none;
 }
 
 #listaAssistentes{
-  position:absolute;top:calc(100% + 9px);right:0;
-  width:230px;padding:7px;
-  display:none;flex-direction:column;gap:5px;
+  position:absolute;
+  top:calc(100% + 9px);
+  left:0;
+  right:auto;
+  width:230px;
+  padding:7px;
+  display:none;
+  flex-direction:column;
+  gap:5px;
   border:1px solid rgba(var(--accent-rgb),.45);
   border-radius:14px;
   background:rgba(5,8,25,.97);
   backdrop-filter:blur(16px);
-  box-shadow:0 15px 45px rgba(0,0,0,.5)
+  box-shadow:0 15px 45px rgba(0,0,0,.5);
 }
 
 #listaAssistentes.aberto{display:flex}
@@ -112,13 +137,26 @@ button:hover,select:hover{border-color:var(--brilho)}
   overflow:hidden
 }
 
+/* Grupo de ações do cabeçalho */
+.acoes-header{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-left:auto;
+}
+
 .botao-icone{
-  width:42px;height:42px;padding:0;
-  display:flex;align-items:center;justify-content:center;
-  flex-shrink:0
+  width:42px;
+  height:42px;
+  padding:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
 }
 
 .botao-icone svg{width:20px;height:20px}
+
 #mic.ativo{
   border-color:var(--brilho);
   background:rgba(var(--accent-rgb),.24);
@@ -247,11 +285,26 @@ footer>*{pointer-events:auto}
 .memoria-vazia{text-align:center;padding:24px 10px;font-size:14px;opacity:.7}
 
 @media(max-width:600px){
-  header{left:0;right:0;padding:12px;gap:6px}
-  .assistente-seletor{flex:1;min-width:0}
-  #abrirSeletor{width:100%;justify-content:flex-start}
+  header{
+    left:0;
+    right:0;
+    width:100%;
+    padding:10px 12px;
+    gap:6px;
+    justify-content:space-between;
+  }
+
+  .assistente-seletor{flex-shrink:0}
+  #abrirSeletor{width:44px;height:44px}
+  .assistente-miniatura{width:38px;height:38px}
   #listaAssistentes{left:0;right:auto;width:min(260px,85vw)}
-  header>.botao-icone{width:42px;flex:0 0 42px}
+  .acoes-header{gap:6px}
+  .acoes-header .botao-icone{
+    width:40px;
+    height:40px;
+    flex:0 0 40px;
+  }
+
   footer{padding:12px 16px 18px}
   .colab-caixa{padding:14px;max-height:94vh;gap:10px}
   .colab-caixa.concluido{
@@ -273,9 +326,13 @@ footer>*{pointer-events:auto}
 
 <header>
   <div class="assistente-seletor">
-    <button id="abrirSeletor" type="button" aria-label="Selecionar assistente" aria-expanded="false">
-      <img id="iconeAssistenteAtual" class="assistente-miniatura" src="assets/friday.jpg" alt="">
-      <span class="assistente-indicador"></span>
+    <button id="abrirSeletor" type="button"
+      aria-label="Selecionar assistente"
+      aria-expanded="false">
+      <img id="iconeAssistenteAtual"
+        class="assistente-miniatura"
+        src="assets/friday.jpg"
+        alt="">
     </button>
     <div id="listaAssistentes" role="menu"></div>
   </div>
@@ -284,26 +341,37 @@ footer>*{pointer-events:auto}
     <option value="">Carregando assistentes…</option>
   </select>
 
-  <button id="abrirMemorias" type="button">Memórias</button>
+  <div class="acoes-header">
+    <button id="abrirMemorias" class="botao-icone"
+      type="button" aria-label="Memórias" title="Memórias">
+      <svg viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 3a3 3 0 0 0-5 2.2A3.5 3.5 0 0 0 3 11a3.5 3.5 0 0 0 2 6.5A3 3 0 0 0 10 20V5a2 2 0 0 0-1-2z"/>
+        <path d="M15 3a3 3 0 0 1 5 2.2A3.5 3.5 0 0 1 21 11a3.5 3.5 0 0 1-2 6.5A3 3 0 0 1 14 20V5a2 2 0 0 1 1-2z"/>
+        <path d="M7 8h2m-2 5h2m6-5h2m-2 5h2"/>
+      </svg>
+    </button>
 
-  <button id="abrirColaboracao" class="botao-icone" type="button"
-    aria-label="Sala colaborativa" title="Sala colaborativa">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-      <circle cx="9" cy="7" r="4"/>
-      <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
-    </svg>
-  </button>
+    <button id="abrirColaboracao" class="botao-icone" type="button"
+      aria-label="Sala colaborativa" title="Sala colaborativa">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+    </button>
 
-  <button id="mic" class="botao-icone" type="button"
-    aria-label="Ligar microfone" title="Ligar microfone">
-    <svg id="iconeMic" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="9" y="2" width="6" height="12" rx="3"/>
-      <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/>
-    </svg>
-  </button>
+    <button id="mic" class="botao-icone" type="button"
+      aria-label="Ligar microfone" title="Ligar microfone">
+      <svg id="iconeMic" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="9" y="2" width="6" height="12" rx="3"/>
+        <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/>
+      </svg>
+    </button>
+  </div>
 </header>
 
 <footer>
