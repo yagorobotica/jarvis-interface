@@ -815,22 +815,22 @@ async function executarColaboracao(){
       method:"POST",
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify({
-        prompt,
-        models,
-        rounds,
-        max_sentences:maxSentences,
-        stop_on_consensus:$("colabConsenso").checked
-      })
+  topic: prompt,
+  models,
+  rounds,
+  max_sentences:maxSentences,
+  stop_on_consensus:$("colabConsenso").checked
+})
     });
     const data=await response.json();
     if(!response.ok) throw new Error(data.error||"Não foi possível iniciar a discussão.");
 
-    for(const item of (data.transcript||[])){
+    for(const item of (data.discussion||[])){
       adicionarMensagemColab(item.assistant,`Rodada ${item.round}`,item.content);
     }
-    if(data.final){
-      adicionarMensagemColab(data.final.assistant+" — SÍNTESE FINAL","Conclusão da sala",data.final.content,true);
-    }
+    if(data.synthesis){
+  adicionarMensagemColab(data.synthesis.assistant+" — SÍNTESE FINAL","Conclusão da sala",data.synthesis.content,true);
+}
 
     const consenso=data.consensus_reached?"Consenso unânime alcançado.":"Não houve consenso unânime.";
     $("colabStatus").textContent=`Discussão concluída · ${data.rounds_completed} rodada(s) · ${consenso}`;
