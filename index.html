@@ -272,7 +272,7 @@ desenhar();
 
 const rotulos={
   parado:"Toque no círculo para começar",
-  ouvindo:"Ouvindo. Diga “Jarvis” e o que quiser.",
+  ouvindo:"Ouvindo…",
   pensando:"Pensando…",
   falando:"Falando…"
 };
@@ -313,11 +313,12 @@ async function carregarModelos(){
     console.error(e);
   }
 }
+
+/* ---------- Histórico persistente ---------- */
 $("modelo").addEventListener("change",()=>iniciarTransicaoTema(escolherTema($("modelo").value)));
 
 /* ---------- Histórico persistente ---------- */
 async function carregarHistorico(){
-  // A tela sempre começa limpa.
   $("resposta").textContent = "";
   $("ouvido").textContent = "";
 
@@ -326,9 +327,6 @@ async function carregarHistorico(){
     if(!r.ok) throw new Error("Falha ao recuperar histórico ("+r.status+").");
 
     const j=await r.json();
-
-    // O histórico continua sendo carregado na memória do navegador.
-    // Porém, nenhuma resposta antiga é exibida automaticamente.
     historico.length=0;
 
     for(const m of (j.messages||[])){
@@ -355,17 +353,68 @@ function escolherVoz(){
   return v.find(x=>/pt-BR/i.test(x.lang)&&/natural|francisca|antonio|google/i.test(x.name))
     ||v.find(x=>/^pt/i.test(x.lang))||null;
 }
+
+function limparTextoParaFala(texto){
+  return texto
+    .replace(/^\s*\[Mensagem escrita por .*?\]:\s*/gim, "")
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/\*\*(.*?)\*\*/g, "$1")
+    .replace(/__(.*?)__/g, "$1")
+    .replace(/[*_~#]/g, "")
+    .replace(/^\s*[-•]\s+/gm, "")
+    .replace(/\p{Extended_Pictographic}/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function falar(texto){
-  if(!("speechSynthesis" in window)){terminar();return;}
-  if(falaAtual){falaAtual.onend=null;falaAtual.onerror=null;}
+  if(!("speechSynthesis" in window)){
+    terminar();
+    return;
+  }
+
+  if(falaAtual){
+    falaAtual.onend=null;
+    falaAtual.onerror=null;
+  }
+
   speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(texto.replace(/[*_#`]/g,""));
-  falaAtual=u;u.lang="pt-BR";
-  const v=escolherVoz();if(v)u.voice=v;
+
+  const textoLimpo=limparTextoParaFala(texto);
+
+  if(!textoLimpo){
+    terminar();
+    return;
+  }
+
+  const u=new SpeechSynthesisUtterance(textoLimpo);
+  falaAtual=u;
+  u.lang="pt-BR";
+
+  const v=escolherVoz();
+  if(v)u.voice=v;
+
   u.rate=1.05;
+
   u.onstart=()=>mudar("falando");
-  u.onend=()=>{if(falaAtual===u){falaAtual=null;terminar();}};
-  u.onerror=()=>{if(falaAtual===u){falaAtual=null;terminar();}};
+
+  u.onend=()=>{
+    if(falaAtual===u){
+      falaAtual=null;
+      terminar();
+    }
+  };
+
+  u.onerror=()=>{
+    if(falaAtual===u){
+      falaAtual=null;
+      terminar();
+    }
+  };
+
   speechSynthesis.speak(u);
 }
 
@@ -448,8 +497,13 @@ function alternarMic(){
 }
 $("mic").addEventListener("click",alternarMic);
 cv.addEventListener("click",()=>{
-  if(!ligado) alternarMic();
-  else{aguardando=true;$("resposta").textContent="Pode falar…";}
+  if(!ligado){
+    aguardando=true;
+    alternarMic();
+  }else{
+    aguardando=true;
+    $("resposta").textContent="Pode falar…";
+  }
 });
 $("texto").addEventListener("keydown",e=>{
   if(e.key==="Enter"&&e.target.value.trim()&&!ocupado){
