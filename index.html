@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -28,6 +29,44 @@ footer>*{pointer-events:auto}
 #resposta{max-width:720px;max-height:22vh;overflow:auto;font-size:16px;line-height:1.55;opacity:.92;overflow-wrap:anywhere}
 .linha{display:flex;gap:8px;width:min(720px,100%)}
 .linha input{flex:1;min-width:0}
+
+/* Sala colaborativa */
+#painelColaboracao{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,.68);backdrop-filter:blur(9px)}
+#painelColaboracao.aberto{display:flex}
+.colab-caixa{width:min(820px,100%);max-height:92vh;display:flex;flex-direction:column;gap:12px;padding:18px;border:1px solid rgba(var(--accent-rgb),.5);border-radius:18px;background:linear-gradient(145deg,rgba(var(--panel-rgb),.97),rgba(5,8,25,.98));box-shadow:0 18px 70px rgba(0,0,0,.5);overflow:hidden}
+.colab-topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.colab-topo h2{font-size:20px;font-weight:650}
+.colab-topo p{font-size:12px;opacity:.72;margin-top:3px}
+#fecharColaboracao{font-size:20px;line-height:1;padding:7px 11px}
+.colab-campo{display:flex;flex-direction:column;gap:6px}
+.colab-campo label,.colab-legenda{font-size:12px;opacity:.82}
+#temaColaboracao{width:100%;max-width:none;min-height:74px;resize:vertical}
+.colab-participantes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.colab-participante{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid rgba(var(--accent-rgb),.25);border-radius:10px;background:rgba(0,0,0,.14);font-size:13px}
+.colab-participante input{accent-color:var(--brilho);width:17px;height:17px;padding:0;margin:0}
+.colab-config{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.colab-config input[type=number]{width:100%}
+.colab-opcao{display:flex;align-items:center;gap:8px;font-size:12px;opacity:.9}
+.colab-opcao input{width:17px;height:17px;padding:0;accent-color:var(--brilho)}
+.colab-acoes{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+#executarColaboracao{font-weight:650}
+#colabStatus{font-size:12px;min-height:16px;opacity:.8}
+#colabResultado{overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:0;padding:2px 3px 4px}
+.colab-vazio{text-align:center;padding:20px 8px;font-size:13px;opacity:.65}
+.colab-mensagem{padding:11px 12px;border:1px solid rgba(var(--accent-rgb),.23);border-radius:12px;background:rgba(0,0,0,.16)}
+.colab-mensagem-topo{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px;font-size:11px;color:var(--gelo);opacity:.9}
+.colab-mensagem-texto{font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.colab-final{border-color:rgba(var(--accent-rgb),.58);background:rgba(var(--panel-rgb),.34)}
+.colab-final .colab-mensagem-topo{font-size:12px;font-weight:700}
+@media(max-width:600px){
+ header{flex-wrap:wrap}
+ header select{flex:1 1 100%;width:100%;max-width:none}
+ header button{flex:1;font-size:11px;padding:8px 6px}
+ .colab-caixa{padding:14px;max-height:94vh;gap:10px}
+ .colab-participantes{gap:6px}
+ .colab-participante{font-size:12px;padding:8px 6px}
+ .colab-config{gap:7px}
+}
 
 /* Painel de memórias */
 #painelMemorias{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.62);backdrop-filter:blur(8px)}
@@ -70,6 +109,7 @@ footer>*{pointer-events:auto}
     <option value="">Carregando assistentes…</option>
   </select>
   <button id="abrirMemorias" type="button">Memórias</button>
+  <button id="abrirColaboracao" type="button">Sala colaborativa</button>
   <button id="mic" type="button">Ligar microfone</button>
 </header>
 
@@ -81,6 +121,51 @@ footer>*{pointer-events:auto}
     <input id="texto" placeholder="Ou escreva aqui e aperte Enter" autocomplete="off">
   </div>
 </footer>
+
+<section id="painelColaboracao" role="dialog" aria-modal="true" aria-labelledby="tituloColaboracao">
+  <div class="colab-caixa">
+    <div class="colab-topo">
+      <div>
+        <h2 id="tituloColaboracao">Sala colaborativa</h2>
+        <p>Assistentes diferentes discutindo com chamadas reais aos seus modelos.</p>
+      </div>
+      <button id="fecharColaboracao" type="button" aria-label="Fechar sala">×</button>
+    </div>
+
+    <div class="colab-campo">
+      <label for="temaColaboracao">Qual assunto será discutido?</label>
+      <textarea id="temaColaboracao" maxlength="6000" placeholder="Ex.: Qual foi o maior sacrifício de um personagem da Marvel nos filmes?"></textarea>
+    </div>
+
+    <div class="colab-campo">
+      <span class="colab-legenda">Participantes (selecione pelo menos dois)</span>
+      <div class="colab-participantes">
+        <label class="colab-participante"><input type="checkbox" name="colabModelo" value="@cf/openai/gpt-oss-120b" checked> JARVIS</label>
+        <label class="colab-participante"><input type="checkbox" name="colabModelo" value="@cf/google/gemma-4-26b-a4b-it" checked> SEXTA-FEIRA</label>
+        <label class="colab-participante"><input type="checkbox" name="colabModelo" value="@cf/ibm-granite/granite-4.0-h-micro"> DUM-E</label>
+        <label class="colab-participante"><input type="checkbox" name="colabModelo" value="@cf/swiss-ai/apertus-v1.5-8b"> APERTUS</label>
+      </div>
+    </div>
+
+    <div class="colab-config">
+      <div class="colab-campo">
+        <label for="colabRodadas">Rodadas (1 a 10)</label>
+        <input id="colabRodadas" type="number" min="1" max="10" value="3">
+      </div>
+      <div class="colab-campo">
+        <label for="colabFrases">Frases por participação (1 a 10)</label>
+        <input id="colabFrases" type="number" min="1" max="10" value="3">
+      </div>
+    </div>
+
+    <label class="colab-opcao"><input id="colabConsenso" type="checkbox" checked> Encerrar antecipadamente se todos chegarem a um consenso</label>
+    <div class="colab-acoes">
+      <button id="executarColaboracao" type="button">Iniciar discussão</button>
+    </div>
+    <div id="colabStatus" role="status"></div>
+    <div id="colabResultado"><div class="colab-vazio">As contribuições dos assistentes aparecerão aqui.</div></div>
+  </div>
+</section>
 
 <section id="painelMemorias" role="dialog" aria-modal="true" aria-labelledby="tituloMemorias">
   <div class="memoria-caixa">
@@ -233,7 +318,7 @@ function desenhar(){
   const projetar=p=>{
     const n=1+atual.onda*(Math.sin(p.y*7+t*6)+Math.sin(p.x*5-t*4))*.6;
     const x=p.x*cosY-p.z*sinY,z0=p.x*sinY+p.z*cosY;
-    const y=p.y*cosX-z0*sinX,z=p.y*sinX+z0*cosX,e=raio*n*(1+z*.1);
+    const y=p.y*cosX-z0*sinX,z=z0*cosX+p.y*sinX,e=raio*n*(1+z*.1);
     return {x:cx+x*e,y:cy+y*e,f:(z+1)/2};
   };
   const m=vertices.map(projetar);
@@ -317,7 +402,6 @@ async function carregarModelos(){
 /* ---------- Histórico persistente ---------- */
 $("modelo").addEventListener("change",()=>iniciarTransicaoTema(escolherTema($("modelo").value)));
 
-/* ---------- Histórico persistente ---------- */
 async function carregarHistorico(){
   $("resposta").textContent = "";
   $("ouvido").textContent = "";
@@ -684,6 +768,93 @@ $("painelMemorias").addEventListener("click",e=>{
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape" && $("painelMemorias").classList.contains("aberto")){
     fecharPainelMemorias();
+  }
+});
+
+/* ---------- Sala colaborativa ---------- */
+function abrirSalaColaborativa(){
+  $("painelColaboracao").classList.add("aberto");
+  $("temaColaboracao").focus();
+  document.body.style.overflow="hidden";
+}
+function fecharSalaColaborativa(){
+  $("painelColaboracao").classList.remove("aberto");
+  document.body.style.overflow="hidden";
+}
+function adicionarMensagemColab(titulo,subtitulo,conteudo,final=false){
+  const card=document.createElement("article");
+  card.className="colab-mensagem"+(final?" colab-final":"");
+  const topo=document.createElement("div");
+  topo.className="colab-mensagem-topo";
+  const nome=document.createElement("span");nome.textContent=titulo;
+  const detalhe=document.createElement("span");detalhe.textContent=subtitulo||"";
+  topo.append(nome,detalhe);
+  const texto=document.createElement("div");
+  texto.className="colab-mensagem-texto";
+  texto.textContent=conteudo;
+  card.append(topo,texto);
+  $("colabResultado").appendChild(card);
+}
+async function executarColaboracao(){
+  const prompt=$("temaColaboracao").value.trim();
+  const models=[...document.querySelectorAll('input[name="colabModelo"]:checked')].map(el=>el.value);
+  const rounds=Math.min(10,Math.max(1,Number.parseInt($("colabRodadas").value,10)||3));
+  const maxSentences=Math.min(10,Math.max(1,Number.parseInt($("colabFrases").value,10)||3));
+  if(!prompt){$("colabStatus").textContent="Escreva o assunto da discussão.";$("temaColaboracao").focus();return;}
+  if(models.length<2){$("colabStatus").textContent="Selecione pelo menos dois assistentes.";return;}
+
+  const botao=$("executarColaboracao");
+  botao.disabled=true;
+  botao.textContent="Discutindo…";
+  $("colabStatus").textContent="Preparando a sala e chamando os assistentes…";
+  $("colabResultado").replaceChildren();
+  adicionarMensagemColab("ASSUNTO DA DISCUSSÃO","Você",prompt);
+
+  try{
+    const response=await fetch(API_BASE+"/collaboration",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        prompt,
+        models,
+        rounds,
+        max_sentences:maxSentences,
+        stop_on_consensus:$("colabConsenso").checked
+      })
+    });
+    const data=await response.json();
+    if(!response.ok) throw new Error(data.error||"Não foi possível iniciar a discussão.");
+
+    for(const item of (data.transcript||[])){
+      adicionarMensagemColab(item.assistant,`Rodada ${item.round}`,item.content);
+    }
+    if(data.final){
+      adicionarMensagemColab(data.final.assistant+" — SÍNTESE FINAL","Conclusão da sala",data.final.content,true);
+    }
+
+    const consenso=data.consensus_reached?"Consenso unânime alcançado.":"Não houve consenso unânime.";
+    $("colabStatus").textContent=`Discussão concluída · ${data.rounds_completed} rodada(s) · ${consenso}`;
+    if(data.errors?.length){
+      const aviso=data.errors.map(e=>`${e.assistant}${e.round?" ("+e.round+")":""}: ${e.error}`).join(" | ");
+      $("colabStatus").textContent+=" Alguns participantes tiveram erros: "+aviso;
+    }
+  }catch(error){
+    $("colabStatus").textContent="Erro na sala: "+error.message;
+    adicionarMensagemColab("ERRO","Sala colaborativa",error.message);
+  }finally{
+    botao.disabled=false;
+    botao.textContent="Iniciar discussão";
+  }
+}
+$("abrirColaboracao").addEventListener("click",abrirSalaColaborativa);
+$("fecharColaboracao").addEventListener("click",fecharSalaColaborativa);
+$("executarColaboracao").addEventListener("click",executarColaboracao);
+$("painelColaboracao").addEventListener("click",e=>{
+  if(e.target===$("painelColaboracao")) fecharSalaColaborativa();
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape" && $("painelColaboracao").classList.contains("aberto")){
+    fecharSalaColaborativa();
   }
 });
 
