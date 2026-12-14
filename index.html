@@ -535,14 +535,25 @@ function aplicarTema(p){
   temaAtual=p;
 }
 
+
 function escolherTema(modelo){
   const m=(modelo||"").toLowerCase();
-  if(m.includes("ultron"))return temas.ultron;
-  if(m.includes("gemma"))return temas.friday;
-  if(m.includes("granite")||m.includes("ibm"))return temas.dume;
-  if(m.includes("apertus"))return temas.apertus;
+
+  if(m.includes("glm-4.7-flash") || m.includes("ultron"))
+    return temas.ultron;
+
+  if(m.includes("gemma"))
+    return temas.friday;
+
+  if(m.includes("granite") || m.includes("ibm"))
+    return temas.dume;
+
+  if(m.includes("apertus"))
+    return temas.apertus;
+
   return temas.jarvis;
 }
+
 
 function iniciarTransicaoTema(destino){
   if(!destino||destino===temaAtual)return;
