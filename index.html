@@ -1,0 +1,1780 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VISÃO</title>
+<style>
+@property --fundo { syntax: "<color>"; inherits: true; initial-value: #02051a; }
+@property --fundo2 { syntax: "<color>"; inherits: true; initial-value: #06104a; }
+@property --azul { syntax: "<color>"; inherits: true; initial-value: #0a1e8a; }
+@property --brilho { syntax: "<color>"; inherits: true; initial-value: #4aa8ff; }
+@property --gelo { syntax: "<color>"; inherits: true; initial-value: #bfe6ff; }
+@property --texto { syntax: "<color>"; inherits: true; initial-value: #eef5ff; }
+
+:root{
+  transition:--fundo 950ms ease,--fundo2 950ms ease,--azul 950ms ease,
+  --brilho 950ms ease,--gelo 950ms ease,--texto 950ms ease;
+  --fundo:#02051a;--fundo2:#06104a;--azul:#0a1e8a;
+  --brilho:#4aa8ff;--gelo:#bfe6ff;--texto:#eef5ff;
+  --panel-rgb:10,30,120;--accent-rgb:120,180,255
+}
+
+*{box-sizing:border-box;margin:0}
+
+html,body{
+  height:100%;overflow:hidden;color:var(--texto);
+  font-family:"Segoe UI",system-ui,sans-serif;
+  background:radial-gradient(ellipse at 50% 38%,var(--azul) 0%,var(--fundo2) 38%,var(--fundo) 75%)
+}
+
+canvas{position:fixed;inset:0;width:100%;height:100%;cursor:pointer}
+
+/* Cabeçalho */
+header{
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  width:100%;
+  padding:14px 18px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  z-index:5;
+}
+
+select,input,button,textarea{
+  transition:background-color .5s ease,border-color .5s ease,color .5s ease;
+  background-color:rgba(var(--panel-rgb),.4);
+  border:1px solid rgba(var(--accent-rgb),.35);
+  color:var(--texto);border-radius:10px;padding:8px 12px;
+  font:inherit;font-size:14px
+}
+
+button{cursor:pointer}
+button:hover,select:hover{border-color:var(--brilho)}
+:focus-visible{outline:2px solid var(--gelo);outline-offset:2px}
+
+/* Seletor visual dos assistentes */
+.assistente-seletor{
+  position:relative;
+  flex-shrink:0;
+}
+
+#abrirSeletor{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:46px;
+  height:46px;
+  padding:3px;
+  border-radius:50%;
+  border:1px solid rgba(var(--accent-rgb),.45);
+  background:transparent;
+  box-shadow:0 0 13px rgba(var(--accent-rgb),.13);
+}
+
+.assistente-miniatura{
+  width:39px;
+  height:39px;
+  border-radius:50%;
+  object-fit:cover;
+  flex-shrink:0;
+  border:1px solid rgba(var(--accent-rgb),.7);
+  box-shadow:0 0 12px rgba(var(--accent-rgb),.5);
+}
+
+.assistente-indicador{
+  display:none;
+}
+
+#listaAssistentes{
+  position:absolute;
+  top:calc(100% + 9px);
+  left:0;
+  right:auto;
+  width:230px;
+  padding:7px;
+  display:none;
+  flex-direction:column;
+  gap:5px;
+  border:1px solid rgba(var(--accent-rgb),.45);
+  border-radius:14px;
+  background:rgba(5,8,25,.97);
+  backdrop-filter:blur(16px);
+  box-shadow:0 15px 45px rgba(0,0,0,.5);
+}
+
+#listaAssistentes.aberto{display:flex}
+
+.opcao-assistente{
+  width:100%;display:flex;align-items:center;gap:11px;
+  text-align:left;padding:9px;border-radius:10px;
+  background:rgba(var(--panel-rgb),.22);
+  border:1px solid transparent
+}
+
+.opcao-assistente:hover,.opcao-assistente.selecionado{
+  border-color:rgba(var(--accent-rgb),.65);
+  background:rgba(var(--panel-rgb),.55)
+}
+
+.opcao-assistente img{
+  width:36px;height:36px;object-fit:cover;
+  border-radius:50%;flex-shrink:0;
+  border:1px solid rgba(var(--accent-rgb),.55)
+}
+
+.opcao-assistente-nome{font-size:13px;font-weight:650}
+.opcao-assistente-tipo{font-size:10px;opacity:.6;margin-top:2px}
+
+/* Select original mantido para compatibilidade */
+#modelo{
+  position:absolute;width:1px;height:1px;padding:0;
+  opacity:0;pointer-events:none;clip-path:inset(50%);
+  overflow:hidden
+}
+
+/* Grupo de ações do cabeçalho */
+.acoes-header{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-left:auto;
+}
+
+.botao-icone{
+  width:42px;
+  height:42px;
+  padding:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+}
+
+.botao-icone svg{width:20px;height:20px}
+
+#mic.ativo{
+  border-color:var(--brilho);
+  background:rgba(var(--accent-rgb),.24);
+  box-shadow:0 0 15px rgba(var(--accent-rgb),.3)
+}
+
+footer{
+  position:fixed;left:0;right:0;bottom:0;padding:16px 20px 22px;
+  display:flex;flex-direction:column;align-items:center;
+  gap:10px;text-align:center;pointer-events:none
+}
+footer>*{pointer-events:auto}
+#status{font-size:13px;color:var(--gelo);opacity:.85}
+#ouvido{font-size:clamp(22px,3.4vw,36px);font-weight:700;min-height:1.3em}
+#resposta{
+  max-width:720px;max-height:22vh;overflow:auto;
+  font-size:16px;line-height:1.55;opacity:.92;overflow-wrap:anywhere
+}
+.linha{display:flex;gap:8px;width:min(720px,100%)}
+.linha input{flex:1;min-width:0}
+
+/* Sala colaborativa */
+#painelColaboracao{
+  position:fixed;inset:0;z-index:30;display:none;
+  align-items:center;justify-content:center;padding:12px;
+  background:rgba(0,0,0,.68);backdrop-filter:blur(9px)
+}
+#painelColaboracao.aberto{display:flex}
+
+.colab-caixa{
+  width:min(820px,100%);max-height:92vh;
+  display:flex;flex-direction:column;gap:12px;padding:18px;
+  border:1px solid rgba(var(--accent-rgb),.5);
+  border-radius:18px;
+  background:linear-gradient(145deg,rgba(var(--panel-rgb),.97),rgba(5,8,25,.98));
+  box-shadow:0 18px 70px rgba(0,0,0,.5);overflow:hidden;
+  transition:width .35s ease,height .35s ease,max-height .35s ease
+}
+
+/* Sala expandida após a discussão */
+.colab-caixa.concluido{
+  width:min(1180px,100%);
+  height:96vh;
+  max-height:96vh
+}
+
+.colab-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0}
+.colab-topo h2{font-size:20px;font-weight:650}
+.colab-topo p{font-size:12px;opacity:.72;margin-top:3px}
+#fecharColaboracao{font-size:20px;line-height:1;padding:7px 11px}
+.colab-campo{display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+.colab-campo label,.colab-legenda{font-size:12px;opacity:.82}
+#temaColaboracao{width:100%;max-width:none;min-height:74px;resize:vertical}
+.colab-participantes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.colab-participante{
+  display:flex;align-items:center;gap:8px;padding:9px 10px;
+  border:1px solid rgba(var(--accent-rgb),.25);
+  border-radius:10px;background:rgba(0,0,0,.14);font-size:13px
+}
+.colab-participante input{
+  accent-color:var(--brilho);width:17px;height:17px;padding:0;margin:0
+}
+.colab-config{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.colab-config input[type=number]{width:100%}
+.colab-opcao{display:flex;align-items:center;gap:8px;font-size:12px;opacity:.9;flex-shrink:0}
+.colab-opcao input{width:17px;height:17px;padding:0;accent-color:var(--brilho)}
+.colab-acoes{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;flex-shrink:0}
+#executarColaboracao{font-weight:650}
+#colabStatus{font-size:12px;min-height:16px;opacity:.8;flex-shrink:0}
+#colabResultado{
+  overflow:auto;display:flex;flex-direction:column;gap:10px;
+  min-height:0;flex:1 1 auto;padding:2px 3px 4px;
+  overscroll-behavior:contain
+}
+.colab-vazio{text-align:center;padding:20px 8px;font-size:13px;opacity:.65}
+.colab-mensagem{
+  padding:11px 12px;border:1px solid rgba(var(--accent-rgb),.23);
+  border-radius:12px;background:rgba(0,0,0,.16);flex-shrink:0
+}
+.colab-mensagem-topo{
+  display:flex;justify-content:space-between;gap:10px;
+  margin-bottom:6px;font-size:11px;color:var(--gelo);opacity:.9
+}
+.colab-mensagem-texto{font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.colab-final{border-color:rgba(var(--accent-rgb),.58);background:rgba(var(--panel-rgb),.34)}
+.colab-final .colab-mensagem-topo{font-size:12px;font-weight:700}
+
+/* Painel de memórias */
+#painelMemorias{
+  position:fixed;inset:0;z-index:20;display:none;
+  align-items:center;justify-content:center;padding:16px;
+  background:rgba(0,0,0,.62);backdrop-filter:blur(8px)
+}
+#painelMemorias.aberto{display:flex}
+.memoria-caixa{
+  width:min(680px,100%);max-height:min(86vh,760px);
+  display:flex;flex-direction:column;gap:14px;padding:20px;
+  border:1px solid rgba(var(--accent-rgb),.5);border-radius:18px;
+  background:linear-gradient(145deg,rgba(var(--panel-rgb),.96),rgba(5,8,25,.97));
+  box-shadow:0 18px 70px rgba(0,0,0,.45);overflow:hidden
+}
+.memoria-topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.memoria-topo h2{font-size:20px;font-weight:650}
+.memoria-topo p{font-size:12px;opacity:.72;margin-top:3px}
+#fecharMemorias{font-size:20px;line-height:1;padding:7px 11px}
+.memoria-form{display:grid;grid-template-columns:1fr 2fr;gap:9px}
+.memoria-form select{width:100%;max-width:none}
+.memoria-form textarea{grid-column:1/-1;width:100%;min-height:76px;resize:vertical}
+.memoria-acoes{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.memoria-acoes button,.memoria-item button{padding:7px 11px}
+#cancelarEdicao{display:none}
+#memoriaAviso{font-size:12px;min-height:16px;opacity:.8}
+#listaMemorias{
+  overflow:auto;display:flex;flex-direction:column;gap:9px;
+  padding-right:3px;min-height:80px
+}
+.memoria-item{
+  padding:12px;border:1px solid rgba(var(--accent-rgb),.22);
+  border-radius:12px;background:rgba(0,0,0,.16);
+  display:flex;flex-direction:column;gap:9px
+}
+.memoria-item-topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.memoria-categoria{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--gelo);opacity:.85}
+.memoria-conteudo{font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.memoria-item-acoes{display:flex;justify-content:flex-end;gap:7px}
+.memoria-vazia{text-align:center;padding:24px 10px;font-size:14px;opacity:.7}
+
+@media(max-width:600px){
+  header{
+    left:0;
+    right:0;
+    width:100%;
+    padding:10px 12px;
+    gap:6px;
+    justify-content:space-between;
+  }
+
+  .assistente-seletor{flex-shrink:0}
+  #abrirSeletor{width:44px;height:44px}
+  .assistente-miniatura{width:38px;height:38px}
+  #listaAssistentes{left:0;right:auto;width:min(260px,85vw)}
+  .acoes-header{gap:6px}
+  .acoes-header .botao-icone{
+    width:40px;
+    height:40px;
+    flex:0 0 40px;
+  }
+
+  footer{padding:12px 16px 18px}
+  .colab-caixa{padding:14px;max-height:94vh;gap:10px}
+  .colab-caixa.concluido{
+    width:100%;height:96dvh;max-height:96dvh;
+    padding:12px;border-radius:14px
+  }
+  .colab-participantes{gap:6px}
+  .colab-participante{font-size:12px;padding:8px 6px}
+  .colab-config{gap:7px}
+  .memoria-caixa{padding:15px;max-height:90vh}
+  .memoria-form{grid-template-columns:1fr}
+  .memoria-form textarea{grid-column:auto}
+}
+</style>
+</head>
+
+<body>
+<canvas id="orb" aria-label="Círculo do VISÃO. Toque para falar."></canvas>
+
+<header>
+  <div class="assistente-seletor">
+    <button id="abrirSeletor" type="button"
+      aria-label="Selecionar assistente"
+      aria-expanded="false">
+      <img id="iconeAssistenteAtual"
+        class="assistente-miniatura"
+        src="assets/friday.jpg"
+        alt="">
+    </button>
+    <div id="listaAssistentes" role="menu"></div>
+  </div>
+
+  <select id="modelo" aria-label="Modelo">
+    <option value="">Carregando assistentes…</option>
+  </select>
+
+  <div class="acoes-header">
+    <button id="abrirMemorias" class="botao-icone"
+      type="button" aria-label="Memórias" title="Memórias">
+      <svg viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 3a3 3 0 0 0-5 2.2A3.5 3.5 0 0 0 3 11a3.5 3.5 0 0 0 2 6.5A3 3 0 0 0 10 20V5a2 2 0 0 0-1-2z"/>
+        <path d="M15 3a3 3 0 0 1 5 2.2A3.5 3.5 0 0 1 21 11a3.5 3.5 0 0 1-2 6.5A3 3 0 0 1 14 20V5a2 2 0 0 1 1-2z"/>
+        <path d="M7 8h2m-2 5h2m6-5h2m-2 5h2"/>
+      </svg>
+    </button>
+
+    <button id="abrirColaboracao" class="botao-icone" type="button"
+      aria-label="Sala colaborativa" title="Sala colaborativa">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+    </button>
+
+    <button id="mic" class="botao-icone" type="button"
+      aria-label="Ligar microfone" title="Ligar microfone">
+      <svg id="iconeMic" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="9" y="2" width="6" height="12" rx="3"/>
+        <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<footer>
+  <div id="status">Conectando ao VISÃO…</div>
+  <div id="ouvido"></div>
+  <div id="resposta"></div>
+  <div class="linha">
+    <input id="texto" placeholder="Ou escreva aqui e aperte Enter" autocomplete="off">
+  </div>
+</footer>
+
+<section id="painelColaboracao" role="dialog" aria-modal="true" aria-labelledby="tituloColaboracao">
+  <div class="colab-caixa">
+    <div class="colab-topo">
+      <div>
+        <h2 id="tituloColaboracao">Sala colaborativa</h2>
+        <p>Assistentes diferentes discutindo com chamadas reais aos seus modelos.</p>
+      </div>
+      <button id="fecharColaboracao" type="button" aria-label="Fechar sala">×</button>
+    </div>
+
+    <div class="colab-campo">
+      <label for="temaColaboracao">Qual assunto será discutido?</label>
+      <textarea id="temaColaboracao" maxlength="6000"
+        placeholder="Ex.: Qual foi o maior sacrifício de um personagem da Marvel nos filmes?"></textarea>
+    </div>
+
+    <div class="colab-campo">
+      <span class="colab-legenda">Participantes (selecione pelo menos dois)</span>
+      <div class="colab-participantes">
+        <label class="colab-participante"><input type="checkbox" name="colabModelo" value="@cf/openai/gpt-oss-120b" checked> JARVIS</label>
+        <label class="colab-participante"><input type="checkbox" name="colabModelo" value="@cf/google/gemma-4-26b-a4b-it" checked> SEXTA-FEIRA</label>
+        <label class="colab-participante"><input type="checkbox" name="colabModelo" value="@cf/ibm-granite/granite-4.0-h-micro"> DUM-E</label>
+        <label class="colab-participante"><input type="checkbox" name="colabModelo" value="@cf/swiss-ai/apertus-v1.5-8b"> APERTUS</label>
+        <label class="colab-participante"><input type="checkbox" name="colabModelo" value="@cf/zai-org/glm-4.7-flash"> FURIA</label>
+      </div>
+    </div>
+
+    <div class="colab-config">
+      <div class="colab-campo">
+        <label for="colabRodadas">Rodadas (1 a 10)</label>
+        <input id="colabRodadas" type="number" min="1" max="10" value="3">
+      </div>
+      <div class="colab-campo">
+        <label for="colabFrases">Frases por fala (1 a 10)</label>
+        <input id="colabFrases" type="number" min="1" max="10" value="3">
+      </div>
+    </div>
+
+    <label class="colab-opcao">
+      <input id="colabConsenso" type="checkbox" checked>
+      Encerrar antecipadamente se todos chegarem a um consenso
+    </label>
+
+    <div class="colab-acoes">
+      <button id="executarColaboracao" type="button">Iniciar discussão</button>
+    </div>
+    <div id="colabStatus" role="status"></div>
+    <div id="colabResultado">
+      <div class="colab-vazio">As contribuições dos assistentes aparecerão aqui.</div>
+    </div>
+  </div>
+</section>
+
+<section id="painelMemorias" role="dialog" aria-modal="true" aria-labelledby="tituloMemorias">
+  <div class="memoria-caixa">
+    <div class="memoria-topo">
+      <div>
+        <h2 id="tituloMemorias">Memórias do VISÃO</h2>
+        <p>Informações salvas para os assistentes consultarem nas conversas.</p>
+      </div>
+      <button id="fecharMemorias" type="button" aria-label="Fechar painel">×</button>
+    </div>
+
+    <div class="memoria-form">
+      <select id="categoriaMemoria" aria-label="Categoria da memória">
+        <option value="short">Memória curta</option>
+        <option value="medium">Memória média</option>
+        <option value="long">Memória longa</option>
+      </select>
+      <textarea id="conteudoMemoria" maxlength="2000"
+        placeholder="Escreva uma informação para guardar..." aria-label="Conteúdo da memória"></textarea>
+    </div>
+
+    <div class="memoria-acoes">
+      <button id="cancelarEdicao" type="button">Cancelar edição</button>
+      <button id="salvarMemoria" type="button">Salvar memória</button>
+    </div>
+    <div id="memoriaAviso" role="status"></div>
+    <div id="listaMemorias"><div class="memoria-vazia">Carregando memórias…</div></div>
+  </div>
+</section>
+
+<script>
+const API_BASE = "https://jarvis-backend.yagogestor06-053.workers.dev";
+const NOME = "Yago";
+const CONVERSATION_ID = "visao-principal";
+const $ = id => document.getElementById(id);
+
+/* ---------- Identidade visual dos assistentes ---------- */
+const temas = {
+  jarvis: {
+    nome:"JARVIS",imagem:"assets/jarvis.jpg",
+    fundo:"#02051a",fundo2:"#06104a",azul:"#0a1e8a",
+    brilho:"#4aa8ff",gelo:"#bfe6ff",texto:"#eef5ff",
+    panel:[10,30,120],accent:[120,180,255],
+    orb:[74,168,255],orbLight:[191,230,255],orbMesh:[100,175,255],
+    orbDot:[80,150,255],orbCore:[74,168,255],orbRing:[140,200,255],
+    orbArc:[191,230,255]
+  },
+  friday: {
+    nome:"SEXTA-FEIRA",imagem:"assets/friday.jpg",
+    fundo:"#160704",fundo2:"#401307",azul:"#a83b0b",
+    brilho:"#ff8a24",gelo:"#ffd0a0",texto:"#fff1e5",
+    panel:[105,32,8],accent:[255,125,45],
+    orb:[255,105,25],orbLight:[255,190,115],orbMesh:[255,105,35],
+    orbDot:[255,115,30],orbCore:[255,80,20],orbRing:[255,145,75],
+    orbArc:[255,195,130]
+  },
+  dume: {
+    nome:"DUM-E",imagem:"assets/dume.jpg",
+    fundo:"#07101b",fundo2:"#243b4b",azul:"#8aa9bb",
+    brilho:"#d9f3ff",gelo:"#ffffff",texto:"#f4fbff",
+    panel:[115,155,175],accent:[220,245,255],
+    orb:[185,225,245],orbLight:[255,255,255],orbMesh:[180,225,245],
+    orbDot:[210,240,255],orbCore:[225,245,255],orbRing:[225,245,255],
+    orbArc:[245,252,255]
+  },
+  apertus: {
+    nome:"APERTUS",imagem:"assets/apertus.jpg",
+    fundo:"#09051b",fundo2:"#21104b",azul:"#5426a0",
+    brilho:"#a875ff",gelo:"#dfc8ff",texto:"#f5edff",
+    panel:[65,30,120],accent:[170,125,255],
+    orb:[160,100,255],orbLight:[225,195,255],orbMesh:[155,110,255],
+    orbDot:[180,125,255],orbCore:[175,95,255],orbRing:[195,155,255],
+    orbArc:[225,200,255]
+  },
+  furia: {
+    nome:"FURIA",imagem:"assets/ultron.jpg",u:1,
+    fundo:"#050102",fundo2:"#1c0509",azul:"#5a0a12",
+    brilho:"#ff3d33",gelo:"#ffd2cc",texto:"#f6efee",
+    panel:[78,10,16],accent:[255,70,56],
+    orb:[255,40,30],orbLight:[255,205,190],orbMesh:[170,176,186],
+    orbDot:[255,70,50],orbCore:[200,16,24],orbRing:[190,196,206],
+    orbArc:[255,120,100]
+  },
+  ultron: {
+    nome:"ULTRON",imagem:"assets/ultron.jpg",u:1,
+    fundo:"#050102",fundo2:"#1c0509",azul:"#5a0a12",
+    brilho:"#ff3d33",gelo:"#ffd2cc",texto:"#f6efee",
+    panel:[78,10,16],accent:[255,70,56],
+    orb:[255,40,30],orbLight:[255,205,190],orbMesh:[170,176,186],
+    orbDot:[255,70,50],orbCore:[200,16,24],orbRing:[190,196,206],
+    orbArc:[255,120,100]
+  }
+};
+
+let temaAtual=temas.jarvis;
+let paletaOrb=temas.jarvis;
+let transicaoTema=null;
+
+const misturar=(a,b,p)=>a.map((v,i)=>Math.round(v+(b[i]-v)*p));
+const rgba=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+function aplicarTema(p){
+  const root=document.documentElement;
+  for(const k of ["fundo","fundo2","azul","brilho","gelo","texto"])
+    root.style.setProperty("--"+k,p[k]);
+  root.style.setProperty("--panel-rgb",p.panel.join(","));
+  root.style.setProperty("--accent-rgb",p.accent.join(","));
+  temaAtual=p;
+}
+
+
+const PERFIL_ULTRON="__assistant_ultron__";
+function modeloReal(modelo){
+  return modelo===PERFIL_ULTRON?"@cf/openai/gpt-oss-120b":modelo;
+}
+function perfilAssistente(modelo){
+  if(modelo===PERFIL_ULTRON)return "ultron";
+  const m=(modelo||"").toLowerCase();
+  if(m.includes("glm-4.7-flash")||m.includes("furia"))return "furia";
+  if(m.includes("gemma"))return "friday";
+  if(m.includes("granite")||m.includes("ibm"))return "dume";
+  if(m.includes("apertus"))return "apertus";
+  return "jarvis";
+}
+function escolherTema(modelo){
+  const m=(modelo||"").toLowerCase();
+
+  if(modelo===PERFIL_ULTRON)return temas.ultron;
+  if(m.includes("glm-4.7-flash") || m.includes("furia"))
+    return temas.furia;
+
+  if(m.includes("gemma"))
+    return temas.friday;
+
+  if(m.includes("granite") || m.includes("ibm"))
+    return temas.dume;
+
+  if(m.includes("apertus"))
+    return temas.apertus;
+
+  return temas.jarvis;
+}
+
+
+function iniciarTransicaoTema(destino){
+  if(!destino||destino===temaAtual)return;
+  transicaoTema={origem:paletaOrb,destino,inicio:performance.now(),duracao:950};
+  aplicarTema(destino);
+  atualizarSeletorVisual();
+}
+
+/* ---------- Seletor de assistentes ---------- */
+function atualizarSeletorVisual(){
+  const modelo=$("modelo").value;
+  const tema=escolherTema(modelo);
+  $("iconeAssistenteAtual").src=tema.imagem;
+  $("iconeAssistenteAtual").alt=tema.nome;
+  $("abrirSeletor").title=tema.nome;
+  $("listaAssistentes").querySelectorAll(".opcao-assistente").forEach(botao=>{
+    botao.classList.toggle("selecionado",botao.dataset.modelo===modelo);
+  });
+}
+
+function criarOpcaoAssistente(modelo){
+  const tema=escolherTema(modelo);
+  const botao=document.createElement("button");
+  botao.type="button";
+  botao.className="opcao-assistente";
+  botao.dataset.modelo=modelo;
+  botao.setAttribute("role","menuitem");
+
+  const img=document.createElement("img");
+  img.src=tema.imagem;
+  img.alt="";
+
+  const textos=document.createElement("div");
+  const nome=document.createElement("div");
+  nome.className="opcao-assistente-nome";
+  nome.textContent=tema.nome;
+
+  const tipo=document.createElement("div");
+  tipo.className="opcao-assistente-tipo";
+  tipo.textContent="Assistente de inteligência artificial";
+
+  textos.append(nome,tipo);
+  botao.append(img,textos);
+
+  botao.addEventListener("click",()=>{
+    $("modelo").value=modelo;
+    $("modelo").dispatchEvent(new Event("change"));
+    fecharSeletor();
+  });
+
+  return botao;
+}
+
+function atualizarListaAssistentes(){
+  const lista=$("listaAssistentes");
+  lista.replaceChildren();
+  [...$("modelo").options].forEach(opcao=>{
+    if(opcao.value)lista.appendChild(criarOpcaoAssistente(opcao.value));
+  });
+  atualizarSeletorVisual();
+}
+
+function abrirSeletor(){
+  $("listaAssistentes").classList.add("aberto");
+  $("abrirSeletor").setAttribute("aria-expanded","true");
+}
+function fecharSeletor(){
+  $("listaAssistentes").classList.remove("aberto");
+  $("abrirSeletor").setAttribute("aria-expanded","false");
+}
+
+$("abrirSeletor").addEventListener("click",()=>{
+  $("listaAssistentes").classList.contains("aberto")?fecharSeletor():abrirSeletor();
+});
+
+document.addEventListener("click",e=>{
+  if(!$("abrirSeletor").contains(e.target)&&!$("listaAssistentes").contains(e.target))
+    fecharSeletor();
+});
+
+/* ---------- Esfera de partículas ---------- */
+const cv=$("orb"),ctx=cv.getContext("2d");
+let estado="parado",t=0;
+const lento=matchMedia("(prefers-reduced-motion: reduce)").matches?.4:1;
+const modos={
+  parado:{giro:.08,raio:1,onda:.015,luz:.7},
+  ouvindo:{giro:.25,raio:1.07,onda:.05,luz:.85},
+  pensando:{giro:2.2,raio:.92,onda:.03,luz:1},
+  falando:{giro:.4,raio:1.18,onda:.06,luz:1}
+};
+const atual={...modos.parado};
+let angulo=0;
+
+const esfera=total=>Array.from({length:total},(_,i)=>{
+  const y=1-(i+.5)/total*2,r=Math.sqrt(1-y*y),a=i*Math.PI*(3-Math.sqrt(5));
+  return{x:Math.cos(a)*r,y,z:Math.sin(a)*r};
+});
+
+const pontos=esfera(900),vertices=esfera(180),arestas=[];
+vertices.forEach((a,i)=>vertices.forEach((b,j)=>{
+  if(j>i&&Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<.34)arestas.push([i,j]);
+}));
+
+function ajustar(){
+  const d=devicePixelRatio||1;
+  cv.width=innerWidth*d;cv.height=innerHeight*d;
+  ctx.setTransform(d,0,0,d,0,0);
+}
+addEventListener("resize",ajustar);ajustar();
+
+/* ---------- FURIA: núcleo de Éter cercado por folhas de arquivo voando ---------- */
+const UL=(()=>{
+  /* Partículas internas do núcleo (idênticas à versão anterior) */
+  const particulas=[[0.58076,2.43776,-0.52127,-0.28882,0.27509,2.14058],[0.43025,3.30251,0.35842,0.67563,0.47028,1.2182],[0.65312,2.3601,0.89465,0.36259,0.3485,0.92519],[0.28867,5.26641,-1.08921,0.22782,0.47972,2.14545],[0.32276,0.95882,-0.68392,0.64775,0.40238,1.24298],[0.50573,4.31664,0.9173,0.63053,0.25472,0.82368],[0.12867,4.9531,0.2853,-0.51225,0.4663,0.95661],[0.34233,2.38153,0.67149,-0.65586,0.18758,0.90464],[0.1865,0.76759,0.623,0.38763,0.33575,2.05032],[0.32599,5.4041,-0.87285,0.47535,0.35164,2.03471],[0.58722,1.9076,-0.33583,0.29086,0.38905,1.08149],[0.45386,1.08312,-0.67084,0.53903,0.37199,1.83],[0.19254,2.16736,-0.00665,0.3816,0.22317,2.00403],[0.28473,4.63201,0.20717,-0.48028,0.19749,2.17711],[0.08146,4.05319,0.32754,0.2162,0.31328,1.04825],[0.73649,3.57703,-1.15615,-0.35852,0.29274,2.19688],[0.69992,5.79662,0.43956,0.25954,0.26343,0.81087],[0.11461,5.39586,-0.61357,-0.6741,0.47538,1.18941],[0.23264,3.93517,-0.5585,0.68385,0.20693,1.51148],[0.39518,4.95451,-0.55756,0.67101,0.23531,1.3598],[0.46608,6.161,0.25652,-0.54803,0.17197,1.05255],[0.46681,2.00275,-1.08098,0.311,0.4573,1.2841],[0.43514,1.13437,0.11411,0.24788,0.44742,0.92487],[0.401,0.47973,0.6638,0.67165,0.39782,0.95264],[0.6961,4.95196,0.37056,0.62555,0.33338,1.34466],[0.12549,3.689,-0.61963,0.31807,0.41834,1.84375],[0.22872,5.22431,-0.13325,-0.41267,0.19113,0.82846],[0.75228,1.25575,-0.56195,0.3421,0.4849,1.26083],[0.27377,4.38267,-0.46595,-0.56864,0.48838,1.98312],[0.1564,4.09597,-0.63196,0.63324,0.35051,1.57589],[0.56592,5.80656,1.03445,-0.6939,0.36569,2.05167],[0.20499,4.19037,-1.01267,0.55339,0.34272,2.089],[0.23559,2.74012,-0.81715,-0.42902,0.24408,1.62152],[0.2623,6.17686,-1.07216,0.35908,0.1922,1.49853],[0.5203,5.37338,0.45915,0.69209,0.46834,1.90961],[0.31978,6.2341,-0.85601,0.27425,0.25159,1.36822],[0.67364,0.86856,-0.87585,-0.51952,0.47842,1.05645],[0.2489,5.45098,0.61886,-0.63034,0.47141,1.38198],[0.75632,5.94,-1.07825,0.54262,0.41731,1.1176],[0.6205,1.64754,-0.28849,-0.28196,0.2816,1.94785],[0.60544,3.41951,0.11854,-0.65781,0.40115,1.02167],[0.42557,1.19177,0.20433,0.4444,0.16218,1.71301],[0.13631,3.08788,0.65249,-0.65222,0.32752,1.34494],[0.10011,4.35836,-1.00407,-0.65091,0.21822,1.5715],[0.81412,3.35002,-0.80411,-0.33896,0.45713,2.04304],[0.73816,4.54774,-0.33836,-0.26085,0.25173,1.77432],[0.47691,4.51568,0.3087,0.21372,0.36842,1.9933],[0.72144,4.22036,-0.09867,-0.68601,0.18573,1.8029],[0.263,0.87609,0.56418,0.31255,0.41292,1.82592],[0.23675,1.17525,-0.6248,0.56105,0.37416,0.91113],[0.20113,4.04164,-0.18859,-0.45101,0.34969,1.53862],[0.60952,3.30377,0.60059,-0.54046,0.21807,0.9864],[0.45511,1.606,-0.95959,-0.2695,0.4873,1.80204],[0.56386,2.6071,-0.17686,0.65047,0.29447,2.19198],[0.10025,3.47854,-1.05594,0.56744,0.30241,1.17437],[0.26421,3.78747,-0.55469,-0.63448,0.18751,1.73184],[0.38845,0.9672,-0.81708,0.47887,0.2741,1.3349],[0.52969,2.00682,-1.14267,-0.60667,0.48211,2.0689],[0.31144,5.83046,1.19385,0.46821,0.48892,0.94756],[0.11396,1.84649,0.1077,0.43265,0.49237,1.25883],[0.76727,3.98328,-0.83559,0.64672,0.4558,0.85891],[0.25854,1.34402,0.09337,-0.58977,0.42942,0.94438],[0.21264,5.97129,0.06974,-0.6864,0.26859,1.36716],[0.1349,5.42783,-0.98746,-0.20631,0.21097,1.28458],[0.20213,4.27365,-0.09302,0.45694,0.39173,1.31206],[0.53293,3.10488,-0.12398,-0.68205,0.33999,2.11775],[0.77987,4.10429,-0.06347,-0.48656,0.4326,1.1204],[0.69282,0.20142,0.03259,0.69001,0.40912,0.81312],[0.66342,0.41476,0.80464,0.34128,0.44723,1.2441],[0.57596,4.49443,0.23859,-0.6493,0.17364,1.68454]].map(([rho,a,b,w,v,s])=>({rho,a,b,w,v,s}));
+  const SC=new Float64Array(3);
+  const Lm=Math.hypot(-.4,-.6,.7),LX=-.4/Lm,LY=-.6/Lm,LZ=.7/Lm;     /* luz externa fria (cima/esquerda/frente) */
+  const HM=Math.hypot(LX,LY,LZ+1),HX=LX/HM,HY=LY/HM,HZ=(LZ+1)/HM;   /* meio-vetor para o brilho metálico */
+  const cX=Math.cos(.4),sX=Math.sin(.4);
+  let cY=1,sY=0,ua=0,I=1;
+
+  /* Rotação global do núcleo (mesma da versão anterior) */
+  const vx=(x,y,z,o,k)=>{const a=x*cY-z*sY,zz=x*sY+z*cY;o[k]=a;o[k+1]=y*cX-zz*sX;o[k+2]=zz*cX+y*sX;};
+
+  /* Tentáculos energéticos: alongam-se quando Éter está processando uma resposta. */
+  function tentaculos(cx,cy,Rc){
+    const qtd=12,alongamento=1+pens*.95;
+    ctx.save();ctx.globalCompositeOperation="lighter";ctx.lineCap="round";
+    for(let i=0;i<qtd;i++){
+      const a=i*Math.PI*2/qtd+t*(.12+.025*(i%3))*(i%2?-1:1);
+      const onda=Math.sin(t*1.35+i*1.7),inicio=Rc*.68;
+      const alcance=Rc*(1.45+.22*onda)*alongamento;
+      const x0=cx+Math.cos(a)*inicio,y0=cy+Math.sin(a)*inicio;
+      const x3=cx+Math.cos(a+.10*onda)*alcance,y3=cy+Math.sin(a+.10*onda)*alcance;
+      const x1=cx+Math.cos(a-.28)*Rc*(.95+.15*onda)*alongamento;
+      const y1=cy+Math.sin(a-.28)*Rc*(.95+.15*onda)*alongamento;
+      const x2=cx+Math.cos(a+.24)*Rc*(1.25+.18*onda)*alongamento;
+      const y2=cy+Math.sin(a+.24)*Rc*(1.25+.18*onda)*alongamento;
+      ctx.strokeStyle=`rgba(255,${55+i%4*12},${35+i%3*10},${.12+.13*I+.10*pens})`;
+      ctx.lineWidth=Math.max(1.1,Rc*(.018+.008*pens));
+      ctx.beginPath();ctx.moveTo(x0,y0);ctx.bezierCurveTo(x1,y1,x2,y2,x3,y3);ctx.stroke();
+      ctx.fillStyle=`rgba(255,95,70,${.22+.2*pens})`;
+      ctx.beginPath();ctx.arc(x3,y3,Math.max(1,Rc*.018),0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* Núcleo de energia instável: brilho, vazios escuros, fluxos e partículas internas */
+  function nucleo(cx,cy,Rr){
+    const fal=estado==="falando";
+    const Rc=Rr*.46*(1+.04*Math.sin(t*1.1)+(fal?.03*Math.sin(t*8):0));
+    tentaculos(cx,cy,Rc);
+    ctx.globalCompositeOperation="lighter";
+    let g=ctx.createRadialGradient(cx,cy,0,cx,cy,Rc*1.5);
+    g.addColorStop(0,`rgba(255,150,125,${.5*I})`);g.addColorStop(.18,`rgba(255,48,34,${.55*I})`);
+    g.addColorStop(.55,`rgba(140,8,16,${.4*I})`);g.addColorStop(1,"rgba(60,0,6,0)");
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,Rc*1.5,0,7);ctx.fill();
+    ctx.globalCompositeOperation="source-over";
+    for(let k=0;k<5;k++){
+      const x=cx+Math.sin(t*(.31+.07*k)+k*1.7)*Rc*.62,y=cy+Math.cos(t*(.23+.05*k)+k*2.3)*Rc*.5,r=Rc*(.3+.08*Math.sin(t*.5+k*2));
+      g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,"rgba(5,0,2,.78)");g.addColorStop(1,"rgba(5,0,2,0)");
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+    }
+    ctx.globalCompositeOperation="lighter";
+    for(let k=0;k<4;k++){
+      const x=cx+Math.cos(t*(.4+.09*k)+k*2.1)*Rc*.45,y=cy+Math.sin(t*(.33+.06*k)+k*1.3)*Rc*.4,r=Rc*(.26+.1*Math.sin(t*.9+k));
+      g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(255,80,45,${.5*I})`);g.addColorStop(1,"rgba(255,40,20,0)");
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+    }
+    ctx.lineWidth=1.4;
+    for(let i=0;i<6;i++){ /* fluxos de energia circulando */
+      const base=t*(.5+.12*i)*(i%2?-1:1)+i*1.05,ct=Math.cos(i*.9),st=Math.sin(i*.9);
+      let px=0,py=0;
+      for(let j=0;j<14;j++){
+        const a=base-j*.09*(i%2?-1:1),rho=Rc*(.55+.3*Math.sin(a*3+t*.8+i)),x0=Math.cos(a)*rho,y0=Math.sin(a)*rho*.55;
+        const x=cx+x0*ct-y0*st,y=cy+x0*st+y0*ct;
+        if(j){ctx.strokeStyle=`rgba(255,${110+j*4},${80+j*3},${(1-j/14)*.55*I})`;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(x,y);ctx.stroke();}
+        px=x;py=y;
+      }
+    }
+    for(let i=0;i<particulas.length;i++){
+      const p=particulas[i],a=p.a+t*p.w,b=p.b+Math.sin(t*p.v)*.5,k=p.rho*.9*(1+.05*Math.sin(t*1.1));
+      vx(k*Math.cos(a)*Math.cos(b),k*Math.sin(b),k*Math.sin(a)*Math.cos(b),SC,0);
+      const al=(.25+.6*(SC[2]+1)/2)*I*(.7+.3*Math.sin(t*3+i)),q=1-p.rho;
+      ctx.fillStyle=`rgba(255,${(90+q*120)|0},${(70+q*90)|0},${al})`;
+      ctx.fillRect(cx+SC[0]*Rr-p.s/2,cy+SC[1]*Rr-p.s/2,p.s,p.s);
+    }
+  }
+
+  /* ================= FOLHAS DE ARQUIVO ================= */
+  const prng=(()=>{let s=7;return()=>{let z=s+=0x6D2B79F5;z=Math.imul(z^z>>>15,z|1);z^=z+Math.imul(z^z>>>7,z|61);return((z^z>>>14)>>>0)/4294967296;};})();
+  const Rn=(a,b)=>a+(b-a)*prng();
+  const COLS=3,ROWS=4,NV=(COLS+1)*(ROWS+1),A4=1.414;
+  const SS=[-1,-1/3,1/3,1],RR=[-1,-.5,0,.5,1];
+  const papeis=[];
+  const PERI=[];                      /* contorno da malha */
+  for(let i=0;i<=COLS;i++)PERI.push(i);
+  for(let j=1;j<=ROWS;j++)PERI.push(j*(COLS+1)+COLS);
+  for(let i=COLS-1;i>=0;i--)PERI.push(ROWS*(COLS+1)+i);
+  for(let j=ROWS-1;j>=1;j--)PERI.push(j*(COLS+1));
+
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const norm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l];};
+
+  function criar(i,total,solto){
+    /* direção inicial espalhada (espiral de Fibonacci) e plano de órbita que passa por ela */
+    const y=1-(i+.5)/total*2,r=Math.sqrt(1-y*y),a=i*Math.PI*(3-Math.sqrt(5));
+    const d=norm([Math.cos(a)*r+Rn(-.12,.12),y+Rn(-.12,.12),Math.sin(a)*r+Rn(-.12,.12)]);
+    const ref=Math.abs(d[1])<.85?[0,1,0]:[1,0,0];
+    const p1=norm(cross(ref,d)),p2=cross(d,p1),an=Rn(0,6.2832);
+    const e3=norm([p1[0]*Math.cos(an)+p2[0]*Math.sin(an),p1[1]*Math.cos(an)+p2[1]*Math.sin(an),p1[2]*Math.cos(an)+p2[2]*Math.sin(an)]);
+    const e1=d,e2=cross(e3,e1);
+    const caos=solto?1:prng();
+    const linhas=[];
+    const nl=9;
+    for(let k=0;k<nl;k++)linhas.push(k===0?[-.8,-.8+Rn(.55,.9)]:[-.8,Math.min(.8,-.8+Rn(.7,1.6))]);
+    return{
+      e1,e2,sg:prng()<.5?-1:1,
+      a0:0,w:(solto?Rn(.04,.1):Rn(.09,.24)),
+      r0:solto?Rn(1.62,1.95):Rn(1.0,1.36),
+      bob:Rn(.03,.09),fb:Rn(.15,.4),
+      sc:(solto?1.12:1)*Rn(.85,1.12),caos,solto,
+      rx0:Rn(-.7,.7)*(solto?1.4:1),ry0:(prng()<.5?0:Math.PI)+Rn(-.6,.6),rz0:Rn(0,6.2832),
+      f1:Rn(.3,.9),f2:Rn(.3,.9),f3:Rn(.25,.7),ph:Rn(0,6.2832),ph2:Rn(0,6.2832),ph3:Rn(0,6.2832),
+      flip:prng()<.32?Rn(1.3,2.5):0,ff:Rn(.12,.32),spin:Rn(-.3,.3),
+      c1:Rn(-.2,.2),c2:Rn(-.12,.12),c3:Rn(-.2,.2),
+      cd:prng()<.5?Rn(-.35,.35):0,g1:prng()<.5?-1:1,g2:prng()<.5?-1:1,
+      linhas,carimbo:prng()<.22,
+      W:new Float64Array(NV*3),S:new Float64Array(NV*2),M:new Float64Array(9),
+      cx3:0,cy3:0,cz3:0,fs:1,zc:0,sx:0,sy:0,vsx:0,vsy:0,tem:false,wpx:1
+    };
+  }
+  const TOTAL=64,SOLTOS=8;
+  for(let i=0;i<TOTAL;i++)papeis.push(criar(i,TOTAL,false));
+  for(let i=0;i<SOLTOS;i++)papeis.push(criar(i*9+3,TOTAL,true));
+  const ordem=papeis.slice();
+
+  /* matrizes 3x3 (linha a linha), sem alocação por quadro */
+  const MA=new Float64Array(9),MB=new Float64Array(9),MC=new Float64Array(9),MF=new Float64Array(9),MM=new Float64Array(9);
+  const mul=(a,b,o)=>{for(let i=0;i<3;i++)for(let j=0;j<3;j++)o[i*3+j]=a[i*3]*b[j]+a[i*3+1]*b[3+j]+a[i*3+2]*b[6+j];};
+  const mRx=(a,m)=>{const c=Math.cos(a),s=Math.sin(a);m[0]=1;m[1]=0;m[2]=0;m[3]=0;m[4]=c;m[5]=-s;m[6]=0;m[7]=s;m[8]=c;};
+  const mRy=(a,m)=>{const c=Math.cos(a),s=Math.sin(a);m[0]=c;m[1]=0;m[2]=s;m[3]=0;m[4]=1;m[5]=0;m[6]=-s;m[7]=0;m[8]=c;};
+  const mRz=(a,m)=>{const c=Math.cos(a),s=Math.sin(a);m[0]=c;m[1]=-s;m[2]=0;m[3]=s;m[4]=c;m[5]=0;m[6]=0;m[7]=0;m[8]=1;};
+
+  /* Estado suavizado do "vento" */
+  let PH=0,gy=0,vel=1,abre=1,vento=0,pens=0;
+  const alvosEstado=()=>{
+    switch(estado){
+      case"falando": return{vel:4.6,abre:1.34,vento:1.75,pens:0};
+      case"pensando":return{vel:.1,abre:.93,vento:0,pens:1};
+      case"ouvindo": return{vel:1.35,abre:1.05,vento:0,pens:0};
+      default:       return{vel:1,abre:1,vento:0,pens:0};
+    }
+  };
+  const sua=(v,alvo,subir,descer)=>v+(alvo-v)*(alvo>v?subir:descer);
+
+  const dust=[];let acum=0;
+  let cg=1,sg=0;
+  const pv=(x,y,z,o,k)=>{const a=x*cg-z*sg,zz=x*sg+z*cg;o[k]=a;o[k+1]=y*cX-zz*sX;o[k+2]=zz*cX+y*sX;};
+
+  function superficie(p,s,r,W,t,out){ /* ponto local (x,y,z) da folha curvada */
+    const H=W*A4;
+    let z=W*(p.c1*s*s+p.c2*r*r*r+p.c3*r*r*r*r);
+    if(p.cd){const k=s*p.g1+r*p.g2-1;if(k>0)z+=W*p.cd*k*1.6;}
+    if(vento>.01)z+=W*vento*.08*Math.sin(r*2.8+t*11+p.ph);
+    out[0]=s*W*.5;out[1]=r*H*.5;out[2]=z;
+  }
+  const LP=new Float64Array(3),LW=new Float64Array(3);
+  function projLocal(p,s,r,W,Rr,cx,cy,out){
+    superficie(p,s,r,W,t,LP);
+    const M=p.M;
+    pv(p.cx3+M[0]*LP[0]+M[1]*LP[1]+M[2]*LP[2],
+       p.cy3+M[3]*LP[0]+M[4]*LP[1]+M[5]*LP[2],
+       p.cz3+M[6]*LP[0]+M[7]*LP[1]+M[8]*LP[2],LW,0);
+    const e=Rr*(1+LW[2]*.1);out[0]=cx+LW[0]*e;out[1]=cy+LW[1]*e;
+  }
+  const PO=new Float64Array(2);
+
+  function mover(p,Rr,cx,cy,dt){
+    const a=p.a0+p.sg*p.w*PH,ca=Math.cos(a),sa=Math.sin(a);
+    const cs=.5+.5*p.caos;
+    const raio=p.r0*(1+(abre-1)*(.55+.9*p.caos))+p.bob*Math.sin(t*p.fb+p.ph2)+(p.solto?.08*Math.sin(t*.2+p.ph):0);
+    /* tremor de vento: pequenos deslocamentos rápidos */
+    const tj=vento*.014*cs;
+    const jx=tj*Math.sin(t*29+p.ph*2),jy=tj*Math.sin(t*31+p.ph2*3),jz=tj*Math.sin(t*27+p.ph3);
+    const px=raio*(ca*p.e1[0]+sa*p.e2[0])+jx,py=raio*(ca*p.e1[1]+sa*p.e2[1])+jy,pz=raio*(ca*p.e1[2]+sa*p.e2[2])+jz;
+    const Rd=[ca*p.e1[0]+sa*p.e2[0],ca*p.e1[1]+sa*p.e2[1],ca*p.e1[2]+sa*p.e2[2]];
+    const Tg=[p.sg*(-sa*p.e1[0]+ca*p.e2[0]),p.sg*(-sa*p.e1[1]+ca*p.e2[1]),p.sg*(-sa*p.e1[2]+ca*p.e2[2])];
+    const B=cross(Rd,Tg);
+    MF[0]=Tg[0];MF[1]=B[0];MF[2]=Rd[0];MF[3]=Tg[1];MF[4]=B[1];MF[5]=Rd[1];MF[6]=Tg[2];MF[7]=B[2];MF[8]=Rd[2];
+    /* ângulos orgânicos: balanço, giro, flutuação; menos caos quando está "prestando atenção" */
+    const A=(.35+.65*cs)*(1-.65*pens);
+    const rx=p.rx0*(1-.6*pens)+A*.55*Math.sin(t*p.f1+p.ph)+.08*Math.sin(t*1.7+p.ph2*2)+vento*.12*Math.sin(t*23+p.ph);
+    const ry=p.ry0+A*.5*Math.sin(t*p.f2+p.ph2)+p.flip*Math.sin(t*p.ff+p.ph3)*(1-.7*pens)
+            +vento*(.85*(.6+.4*cs)+.16*Math.sin(t*17+p.ph*3))   /* inclina na direção do movimento */
+            +pens*.55*Math.sin(t*.5+p.ph);
+    const rz=p.rz0+p.spin*t*(1-.8*pens)+.3*Math.sin(t*.4+p.ph3);
+    mRx(rx,MA);mRy(ry,MB);mul(MB,MA,MC);mRz(rz,MA);mul(MA,MC,MB);mul(MF,MB,MM);for(let q=0;q<9;q++)p.M[q]=MM[q];
+    pv(px,py,pz,LW,0);p.cx3=px;p.cy3=py;p.cz3=pz;       /* centro em coordenadas pré-rotação global */
+    const W=.23*p.sc*(1+pens*.10);
+    for(let j=0;j<=ROWS;j++)for(let i=0;i<=COLS;i++){
+      const k=j*(COLS+1)+i;
+      superficie(p,SS[i],RR[j],W,t,LP);
+      pv(px+MM[0]*LP[0]+MM[1]*LP[1]+MM[2]*LP[2],py+MM[3]*LP[0]+MM[4]*LP[1]+MM[5]*LP[2],pz+MM[6]*LP[0]+MM[7]*LP[1]+MM[8]*LP[2],p.W,k*3);
+      const e=Rr*(1+p.W[k*3+2]*.1);p.S[k*2]=cx+p.W[k*3]*e;p.S[k*2+1]=cy+p.W[k*3+1]*e;
+    }
+    p.zc=LW[2];
+    const ex=Rr*(1+LW[2]*.1),nx=cx+LW[0]*ex,ny=cy+LW[1]*ex;
+    if(p.tem){p.vsx=(nx-p.sx)/dt;p.vsy=(ny-p.sy)/dt;}
+    p.sx=nx;p.sy=ny;p.tem=true;
+    /* lado visível: normal do quadrado central */
+    const m=2*(COLS+1)+1,m1=m+1,m2=m+COLS+1;
+    const e1x=p.W[m1*3]-p.W[m*3],e1y=p.W[m1*3+1]-p.W[m*3+1],e1z=p.W[m1*3+2]-p.W[m*3+2];
+    const e2x=p.W[m2*3]-p.W[m*3],e2y=p.W[m2*3+1]-p.W[m*3+1],e2z=p.W[m2*3+2]-p.W[m*3+2];
+    p.fs=(e1x*e2y-e1y*e2x)>=0?1:-1;
+    p.Wd=W;
+  }
+
+  function folha(p,Rr,cx,cy){
+    const W=p.W,S=p.S,fs=p.fs;
+    const fr=fs>0;
+    const dist=Math.hypot(p.cx3,p.cy3,p.cz3)||1;
+    const fal=1/(1+Math.pow(Math.max(0,dist-.7),2)*1.3);
+    const dep=.7+.3*Math.min(1,Math.max(0,(p.zc+1.4)/2.8));
+    ctx.globalCompositeOperation="source-over";
+    ctx.lineJoin="round";ctx.lineWidth=.9;
+    let kmed=0;
+    for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++){
+      const a=j*(COLS+1)+i,b=a+1,c=a+COLS+1,d=c+1;
+      const ux=W[b*3]-W[a*3],uy=W[b*3+1]-W[a*3+1],uz=W[b*3+2]-W[a*3+2];
+      const wx=W[c*3]-W[a*3],wy=W[c*3+1]-W[a*3+1],wz=W[c*3+2]-W[a*3+2];
+      let nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx;
+      const nl=Math.hypot(nx,ny,nz)||1;nx=fs*nx/nl;ny=fs*ny/nl;nz=fs*nz/nl;
+      /* luz externa fria */
+      const df=Math.max(0,nx*LX+ny*LY+nz*LZ);
+      const fr0=.3+.7*df;
+      /* luz vermelha do núcleo: ilumina o lado de dentro */
+      const qx=(W[a*3]+W[d*3])*.5,qy=(W[a*3+1]+W[d*3+1])*.5,qz=(W[a*3+2]+W[d*3+2])*.5,ql=Math.hypot(qx,qy,qz)||1;
+      const red=Math.max(0,-(nx*qx+ny*qy+nz*qz)/ql);
+      const k=Math.min(1,red*fal*I*.75);kmed+=k;
+      let r,g,bl;
+      if(fr){ /* frente: papel amarelado / cinza claro */
+        const v=fr0*dep*(1-.35*k);
+        r=228*v*.94;g=222*v*.98;bl=206*v*1.06;
+        r=r*(1+.1*k)+70*k;g*=1-.5*k;bl*=1-.56*k;
+      }else{  /* verso: metal escuro tipo vibranium */
+        const sp=Math.pow(Math.max(0,nx*HX+ny*HY+nz*HZ),12);
+        const v=(.62+.38*df)*dep*(1-.3*k);
+        const vr=((i+j*2)%3-1)*2;
+        r=(66+vr)*v+70*sp;g=(69+vr)*v+74*sp;bl=(77+vr)*v*1.04+86*sp;
+        r=r*(1+.1*k)+135*k;g*=1-.5*k;bl*=1-.55*k;
+      }
+      const col=`rgb(${Math.min(255,r)|0},${Math.min(255,g)|0},${Math.min(255,bl)|0})`;
+      ctx.fillStyle=col;ctx.strokeStyle=col;
+      ctx.beginPath();ctx.moveTo(S[a*2],S[a*2+1]);ctx.lineTo(S[b*2],S[b*2+1]);ctx.lineTo(S[d*2],S[d*2+1]);ctx.lineTo(S[c*2],S[c*2+1]);ctx.closePath();
+      ctx.fill();ctx.stroke();
+    }
+    kmed/=ROWS*COLS;
+    const Wpx=p.Wd*Rr,lw=Math.max(.5,Wpx*.028);
+    if(fr){
+      /* linhas de texto falso, quase ilegíveis */
+      ctx.beginPath();
+      for(let n=1;n<p.linhas.length;n++){
+        const ln=p.linhas[n],r=-.8+n*(1.6/(p.linhas.length));
+        for(let q=0;q<=3;q++){
+          const s=ln[0]+(ln[1]-ln[0])*q/3;
+          projLocal(p,s,r,p.Wd,Rr,cx,cy,PO);
+          q?ctx.lineTo(PO[0],PO[1]):ctx.moveTo(PO[0],PO[1]);
+        }
+      }
+      ctx.strokeStyle=`rgba(${58+(70*kmed)|0},50,62,.5)`;ctx.lineWidth=lw;ctx.stroke();
+      /* título */
+      ctx.beginPath();
+      for(let q=0;q<=3;q++){
+        const s=-.8+.6*q/3;projLocal(p,s,-.88+0,p.Wd,Rr,cx,cy,PO);
+        q?ctx.lineTo(PO[0],PO[1]):ctx.moveTo(PO[0],PO[1]);
+      }
+      ctx.strokeStyle="rgba(40,36,48,.72)";ctx.lineWidth=lw*1.9;ctx.stroke();
+      if(p.carimbo){ /* carimbo vermelho discreto */
+        ctx.beginPath();
+        [[.15,-.78],[.78,-.78],[.78,-.56],[.15,-.56]].forEach(([s,r],q)=>{
+          projLocal(p,s,r,p.Wd,Rr,cx,cy,PO);q?ctx.lineTo(PO[0],PO[1]):ctx.moveTo(PO[0],PO[1]);
+        });
+        ctx.closePath();ctx.strokeStyle="rgba(150,24,30,.6)";ctx.lineWidth=lw*1.3;ctx.stroke();
+      }
+    }else{
+      /* verso metálico: costuras finas de painel */
+      ctx.beginPath();
+      for(const r of [-.86,.86]){
+        for(let q=0;q<=3;q++){
+          const s=-.86+1.72*q/3;projLocal(p,s,r,p.Wd,Rr,cx,cy,PO);
+          q?ctx.lineTo(PO[0],PO[1]):ctx.moveTo(PO[0],PO[1]);
+        }
+      }
+      ctx.strokeStyle="rgba(175,184,200,.22)";ctx.lineWidth=Math.max(.5,lw*.8);ctx.stroke();
+    }
+    /* contorno vermelho escuro, sutil */
+    ctx.beginPath();
+    PERI.forEach((k,q)=>q?ctx.lineTo(S[k*2],S[k*2+1]):ctx.moveTo(S[k*2],S[k*2+1]));
+    ctx.closePath();
+    ctx.strokeStyle=`rgba(${(105+110*kmed)|0},12,20,.85)`;ctx.lineWidth=Math.max(.7,Rr*.0042);ctx.stroke();
+  }
+
+  function poeira(dt){
+    acum+=vento*55*dt;
+    while(acum>=1){
+      acum--;
+      if(dust.length>=150)break;
+      const p=papeis[(prng()*papeis.length)|0];
+      if(!p.tem)continue;
+      const chip=prng()<.35;
+      dust.push({x:p.sx+Rn(-9,9),y:p.sy+Rn(-9,9),vx:p.vsx*.4+Rn(-35,35),vy:p.vsy*.4+Rn(-35,35),
+        l:0,m:Rn(.7,1.8),s:chip?Rn(1.6,3.2):Rn(.7,1.5),chip,rot:Rn(0,6.28),vr:Rn(-6,6)});
+    }
+    ctx.globalCompositeOperation="source-over";
+    for(let i=dust.length-1;i>=0;i--){
+      const d=dust[i];d.l+=dt;
+      if(d.l>=d.m){dust.splice(i,1);continue;}
+      d.x+=d.vx*dt;d.y+=d.vy*dt;d.vx*=.985;d.vy*=.985;d.rot+=d.vr*dt;
+      const al=Math.pow(1-d.l/d.m,1.3)*.8;
+      ctx.fillStyle=`rgba(226,220,204,${al})`;
+      if(d.chip){ctx.save();ctx.translate(d.x,d.y);ctx.rotate(d.rot);ctx.fillRect(-d.s,-d.s*.7,d.s*2,d.s*1.4);ctx.restore();}
+      else ctx.fillRect(d.x-d.s/2,d.y-d.s/2,d.s,d.s);
+    }
+  }
+
+  function desenhar(cx,cy,Rr,pu){
+    const dt=.016*lento;
+    ua+=.016*lento*(.07+.1*atual.giro);
+    cY=Math.cos(ua);sY=Math.sin(ua);
+    /* vento e velocidade suavizados: acelera rápido, desacelera devagar */
+    const al=alvosEstado();
+    vel=sua(vel,al.vel,.05,.014);abre=sua(abre,al.abre,.04,.014);
+    vento=sua(vento,al.vento,.07,.012);pens=sua(pens,al.pens,.05,.04);
+    PH+=dt*vel;gy+=dt*.03*(.4+.6*vel);cg=Math.cos(gy);sg=Math.sin(gy);
+    I=(.8+.2*Math.sin(t*1.1)+.07*Math.sin(t*2.9+1)+(estado==="falando"?.08*Math.sin(t*9):0))*atual.luz;
+    I*=1+.32*pens*(.55+.45*Math.sin(t*3.4));          /* núcleo pulsa mais forte ao pensar */
+    ctx.globalAlpha=pu;
+    ctx.globalCompositeOperation="lighter";
+    const hg=ctx.createRadialGradient(cx,cy,0,cx,cy,Rr*1.7);
+    hg.addColorStop(0,`rgba(255,40,28,${.2*I})`);hg.addColorStop(.45,`rgba(150,12,20,${.1*I})`);hg.addColorStop(1,"rgba(80,0,8,0)");
+    ctx.fillStyle=hg;ctx.beginPath();ctx.arc(cx,cy,Rr*1.7,0,7);ctx.fill();
+
+    for(const p of papeis)mover(p,Rr,cx,cy,dt);
+    ordem.sort((a,b)=>a.zc-b.zc);
+
+    for(const p of ordem)if(p.zc<0)folha(p,Rr,cx,cy);   /* folhas atrás do núcleo */
+    nucleo(cx,cy,Rr);
+    for(const p of ordem)if(p.zc>=0)folha(p,Rr,cx,cy);  /* folhas na frente */
+    poeira(dt);
+    ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
+  }
+  return{desenhar};
+})();
+
+function desenhar(){
+  if(transicaoTema){
+    const p=Math.min(1,(performance.now()-transicaoTema.inicio)/transicaoTema.duracao);
+    const origem=transicaoTema.origem,destino=transicaoTema.destino;
+    paletaOrb={};
+    for(const k of ["orb","orbLight","orbMesh","orbDot","orbCore","orbRing","orbArc"])
+      paletaOrb[k]=misturar(origem[k],destino[k],p);
+    paletaOrb.u=(origem.u||0)+((destino.u||0)-(origem.u||0))*p;
+    if(p>=1){paletaOrb=destino;transicaoTema=null;}
+  }else paletaOrb=temaAtual;
+
+  const alvo=modos[estado]||modos.parado;
+  for(const k in atual)atual[k]+=(alvo[k]-atual[k])*.05;
+  t+=.016*lento;angulo+=.016*atual.giro*lento;
+
+  const w=innerWidth,h=innerHeight,cx=w/2,cy=h*.4,base=Math.min(w,h*.8)*.27;
+  const pulso=estado==="falando" ? (.04*Math.sin(t*8)+.02*Math.sin(t*13))*lento : .015*Math.sin(t*1.4);
+  const raio=base*(atual.raio+pulso);
+
+  ctx.clearRect(0,0,w,h);ctx.globalCompositeOperation="lighter";
+  const pu=paletaOrb.u||0;
+  if(pu<1){ctx.globalAlpha=1-pu;
+
+  const g=ctx.createRadialGradient(cx,cy,0,cx,cy,raio*1.5);
+  g.addColorStop(0,rgba(paletaOrb.orbLight,.28*atual.luz));
+  g.addColorStop(.35,rgba(paletaOrb.orb,.16*atual.luz));
+  g.addColorStop(1,rgba(paletaOrb.orb,0));
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,raio*1.5,0,7);ctx.fill();
+
+  const cosY=Math.cos(angulo),sinY=Math.sin(angulo),cosX=Math.cos(.4),sinX=Math.sin(.4);
+
+  const projetar=p=>{
+    const n=1+atual.onda*(Math.sin(p.y*7+t*6)+Math.sin(p.x*5-t*4))*.6;
+    const x=p.x*cosY-p.z*sinY,z0=p.x*sinY+p.z*cosY;
+    const y=p.y*cosX-z0*sinX,z=z0*cosX+p.y*sinX,e=raio*n*(1+z*.1);
+    return{x:cx+x*e,y:cy+y*e,f:(z+1)/2};
+  };
+
+  const m=vertices.map(projetar);
+  ctx.lineWidth=.7;
+
+  for(const [i,j] of arestas){
+    ctx.strokeStyle=rgba(paletaOrb.orbMesh,(.04+m[i].f*.22)*atual.luz);
+    ctx.beginPath();ctx.moveTo(m[i].x,m[i].y);ctx.lineTo(m[j].x,m[j].y);ctx.stroke();
+  }
+
+  pontos.forEach((p,i)=>{
+    const q=projetar(p),pisca=.7+.3*Math.sin(t*3+i);
+    ctx.fillStyle=`rgba(${Math.round(paletaOrb.orbDot[0])},${Math.round(paletaOrb.orbDot[1]+q.f*70)},${Math.round(paletaOrb.orbDot[2])},${(.15+q.f*.75)*pisca*atual.luz})`;
+    const s=i%17===0?2.6:.7+q.f;
+    ctx.fillRect(q.x-s/2,q.y-s/2,s,s);
+  });
+
+  const nucleo=ctx.createRadialGradient(cx,cy,0,cx,cy,raio*.38);
+  nucleo.addColorStop(0,rgba(paletaOrb.orbLight,.95*atual.luz));
+  nucleo.addColorStop(.25,rgba(paletaOrb.orbCore,.6*atual.luz));
+  nucleo.addColorStop(1,rgba(paletaOrb.orb,0));
+  ctx.fillStyle=nucleo;ctx.beginPath();ctx.arc(cx,cy,raio*.38,0,7);ctx.fill();
+
+  ctx.strokeStyle=rgba(paletaOrb.orbRing,.35);ctx.lineWidth=1;ctx.beginPath();
+  for(let i=0;i<140;i++){
+    const a=i/140*Math.PI*2+angulo*.15,r1=raio*1.13;
+    const r2=r1+raio*(.04+atual.onda*Math.abs(Math.sin(i*1.7+t*7)));
+    ctx.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);
+    ctx.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);
+  }
+  ctx.stroke();
+
+  ctx.strokeStyle=rgba(paletaOrb.orbArc,.45);
+  [[1.22,1,1.8],[1.12,-1.4,1.1],[1.27,.6,.7]].forEach(([r,v,tam],i)=>{
+    const ini=angulo*v+i*2.2;
+    ctx.beginPath();ctx.arc(cx,cy,raio*r,ini,ini+tam);ctx.stroke();
+  });
+  ctx.globalAlpha=1;}
+  if(pu>0)UL.desenhar(cx,cy,raio,pu);
+
+  requestAnimationFrame(desenhar);
+}
+desenhar();
+
+const rotulos={
+  parado:"Toque no círculo para começar",
+  ouvindo:"Ouvindo…",
+  pensando:"Pensando…",
+  falando:"Falando…"
+};
+function mudar(e){estado=e;$("status").textContent=rotulos[e]||e;}
+
+/* ---------- Estado da conversa e microfone ---------- */
+const historico=[];
+let ocupado=false;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const CHAMADA=/\bj[aá]r?v[ie]s\b/i;
+let rec=null,ligado=false,aguardando=false;
+let falaAtual=null;
+
+function terminar(){
+  ocupado=false;
+  if(ligado&&rec){
+    try{rec.start();mudar("ouvindo");return;}catch(_){}
+  }
+  mudar("parado");
+}
+
+/* ---------- Modelos da nuvem ---------- */
+async function carregarModelos(){
+  try{
+    const r=await fetch(API_BASE+"/models");
+    if(!r.ok)throw new Error("Falha ao carregar modelos ("+r.status+").");
+    const j=await r.json(),nomes=j.models||[];
+    $("modelo").innerHTML=nomes.map(id=>{
+      const tema=escolherTema(id);
+      return `<option value="${id}">${tema.nome}</option>`;
+    }).join("");
+
+    if(nomes.some(id=>id.includes("gpt-oss-120b"))){
+      const ultron=document.createElement("option");
+      ultron.value=PERFIL_ULTRON;
+      ultron.textContent="ULTRON";
+      $("modelo").appendChild(ultron);
+    }
+
+    $("modelo").value=j.default||nomes[0]||"";
+    aplicarTema(escolherTema($("modelo").value));
+    atualizarListaAssistentes();
+
+    if(!nomes.length)throw new Error("O servidor não informou modelos disponíveis.");
+  }catch(e){
+    $("status").textContent="Não foi possível carregar os modelos.";
+    $("resposta").textContent="Erro ao conectar aos modelos: "+e.message;
+    console.error(e);
+  }
+}
+
+/* ---------- Histórico persistente ---------- */
+$("modelo").addEventListener("change",()=>{
+  iniciarTransicaoTema(escolherTema($("modelo").value));
+  atualizarSeletorVisual();
+});
+
+async function carregarHistorico(){
+  $("resposta").textContent="";
+  $("ouvido").textContent="";
+
+  try{
+    const r=await fetch(`${API_BASE}/history?conversation_id=${encodeURIComponent(CONVERSATION_ID)}`);
+    if(!r.ok)throw new Error("Falha ao recuperar histórico ("+r.status+").");
+
+    const j=await r.json();
+    historico.length=0;
+
+    for(const m of (j.messages||[])){
+      historico.push({
+        role:m.role,
+        content:m.content,
+        assistant:m.assistant_name||null,
+        model:m.assistant_id||null
+      });
+    }
+
+    $("status").textContent=`Histórico sincronizado · ${historico.length} mensagens`;
+  }catch(e){
+    $("status").textContent="Não foi possível sincronizar o histórico.";
+    console.error("Erro ao carregar histórico:",e);
+  }
+}
+
+/* ---------- Vozes ElevenLabs por assistente ----------
+   Requer POST /tts no Worker com ELEVENLABS_API_KEY guardada como secret.
+   Se a rota ainda não existir, a voz nativa do navegador continua como alternativa. */
+const VOZES_ELEVENLABS={
+  jarvis:"wiF43F1vngB3iRFsbWhJ",
+  friday:"QJksobp1edMNvmwcG5lm",
+  dume:"c1YSMMQ84caSehTDZA4J",
+  ultron:"NvHN9pLXN2C3JhUv7ZCi",
+  furia:"fBD19tfE58bkETeiwUoC"
+};
+let audioEleven=null;
+
+function escolherVoz(){
+  if(!("speechSynthesis" in window))return null;
+  const v=speechSynthesis.getVoices();
+  return v.find(x=>/pt-BR/i.test(x.lang)&&/natural|francisca|antonio|google/i.test(x.name))
+    ||v.find(x=>/^pt/i.test(x.lang))||null;
+}
+
+function limparTextoParaFala(texto){
+  return texto
+    .replace(/^\s*\[Mensagem escrita por .*?\]:\s*/gim,"")
+    .replace(/```[\s\S]*?```/g," ")
+    .replace(/`([^`]+)`/g,"$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g,"$1")
+    .replace(/https?:\/\/\S+/g,"")
+    .replace(/\*\*(.*?)\*\*/g,"$1")
+    .replace(/__(.*?)__/g,"$1")
+    .replace(/[*_~#]/g,"")
+    .replace(/^\s*[-•]\s+/gm,"")
+    .replace(/\p{Extended_Pictographic}/gu,"")
+    .replace(/\s+/g," ")
+    .trim();
+}
+
+async function falar(texto){
+  if(falaAtual){falaAtual.onend=null;falaAtual.onerror=null;falaAtual=null;}
+  if(audioEleven){audioEleven.pause();audioEleven=null;}
+  if("speechSynthesis" in window)speechSynthesis.cancel();
+
+  const textoLimpo=limparTextoParaFala(texto);
+  if(!textoLimpo){terminar();return;}
+
+  const perfil=perfilAssistente($("modelo").value);
+  const voiceId=VOZES_ELEVENLABS[perfil];
+
+  try{
+    const resposta=await fetch(API_BASE+"/tts",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({text:textoLimpo,voice_id:voiceId,assistant:perfil,model_id:"eleven_multilingual_v2"})
+    });
+    if(!resposta.ok)throw new Error("Rota TTS indisponível");
+    const tipo=resposta.headers.get("content-type")||"";
+    let urlAudio;
+    if(tipo.includes("application/json")){
+      const dados=await resposta.json();
+      urlAudio=dados.audio_url||dados.url;
+      if(!urlAudio)throw new Error("O Worker não retornou audio_url.");
+    }else{
+      urlAudio=URL.createObjectURL(await resposta.blob());
+    }
+    audioEleven=new Audio(urlAudio);
+    audioEleven.onplay=()=>mudar("falando");
+    audioEleven.onended=()=>{audioEleven=null;terminar();};
+    audioEleven.onerror=()=>{audioEleven=null;terminar();};
+    await audioEleven.play();
+    return;
+  }catch(erro){
+    console.info("ElevenLabs indisponível no Worker; usando voz do navegador.",erro);
+  }
+
+  if(!("speechSynthesis" in window)){terminar();return;}
+  const u=new SpeechSynthesisUtterance(textoLimpo);
+  falaAtual=u;u.lang="pt-BR";
+  const v=escolherVoz();
+  if(v)u.voice=v;
+  u.rate=1.05;
+  u.onstart=()=>mudar("falando");
+  u.onend=()=>{if(falaAtual===u){falaAtual=null;terminar();}};
+  u.onerror=()=>{if(falaAtual===u){falaAtual=null;terminar();}};
+  speechSynthesis.speak(u);
+}
+
+/* ---------- Envio de mensagens ---------- */
+async function perguntar(q){
+  q=(q||"").trim();
+  if(!q||ocupado)return;
+
+  if(!API_BASE){
+    $("resposta").textContent="Meu servidor de inteligência artificial ainda não foi conectado.";
+    terminar();return;
+  }
+
+  ocupado=true;
+  pararMic();
+  mudar("pensando");
+  $("resposta").textContent="";
+
+  try{
+    const r=await fetch(API_BASE+"/chat",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        model:modeloReal($("modelo").value),
+        assistant_id:perfilAssistente($("modelo").value),
+        assistant_name:escolherTema($("modelo").value).nome,
+        message:q,
+        conversation_id:CONVERSATION_ID
+      })
+    });
+
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.details||j.error||("Erro HTTP "+r.status));
+
+    const a=(j.message?.content||j.reply||"Não consegui responder.")
+      .replace(/<think>[\s\S]*?<\/think>/g,"").trim()||"Não consegui responder.";
+
+    historico.push({role:"user",content:q});
+    historico.push({
+      role:"assistant",content:a,
+      assistant:j.assistant?.name||"Assistente",model:j.model
+    });
+
+    $("resposta").textContent=a;
+    falar(a);
+  }catch(e){
+    $("resposta").textContent="Erro de conexão: "+e.message;
+    terminar();
+  }
+}
+
+/* ---------- Voz de entrada ---------- */
+function atualizarBotaoMic(){
+  const botao=$("mic");
+  botao.classList.toggle("ativo",ligado);
+
+  botao.setAttribute("aria-label",ligado?"Desligar microfone":"Ligar microfone");
+  botao.title=ligado?"Desligar microfone":"Ligar microfone";
+
+  $("iconeMic").innerHTML=ligado
+    ? '<path d="M9 2a3 3 0 0 1 6 0v8a3 3 0 0 1-6 0z"/><path d="M5 10v1a7 7 0 0 0 12.5 4.3M19 10v1a7 7 0 0 1-1 3.6M12 18v4m-4 0h8M3 3l18 18"/>'
+    : '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/>';
+}
+
+function tratar(txt){
+  $("ouvido").textContent=txt;
+  if(ocupado)return;
+
+  let cmd;
+  if(aguardando){cmd=txt;aguardando=false;}
+  else{
+    const m=txt.match(CHAMADA);
+    if(!m)return;
+    cmd=txt.slice(m.index+m[0].length).replace(/^[\s,.!?:;-]+/,"");
+  }
+
+  if(!cmd){
+    aguardando=true;
+    $("resposta").textContent="Pois não?";
+    return;
+  }
+  perguntar(cmd);
+}
+
+function iniciarMic(){
+  if(!SR){
+    $("resposta").textContent="Este navegador não tem reconhecimento de voz. Use o Chrome ou o Edge.";
+    ligado=false;atualizarBotaoMic();return;
+  }
+
+  if(rec)return;
+
+  rec=new SR();
+  rec.lang="pt-BR";
+  rec.continuous=true;
+  rec.interimResults=false;
+
+  rec.onresult=e=>tratar(e.results[e.results.length-1][0].transcript.trim());
+  rec.onstart=()=>{if(!ocupado)mudar("ouvindo");};
+  rec.onend=()=>{
+    if(ligado&&!ocupado){
+      try{rec.start();}catch(_){}
+    }
+  };
+
+  rec.onerror=e=>{
+    if(e.error==="not-allowed"){
+      ligado=false;
+      atualizarBotaoMic();
+      $("resposta").textContent="Permita o microfone no navegador.";
+      mudar("parado");
+    }
+  };
+
+  try{rec.start();}
+  catch(e){console.warn("Não foi possível iniciar o microfone:",e);}
+}
+
+function pararMic(){
+  if(rec){try{rec.stop();}catch(_){}}
+}
+
+function alternarMic(){
+  ligado=!ligado;
+  atualizarBotaoMic();
+
+  if(ligado){rec=null;iniciarMic();}
+  else{pararMic();mudar("parado");}
+}
+
+$("mic").addEventListener("click",alternarMic);
+
+cv.addEventListener("click",()=>{
+  if(!ligado){
+    aguardando=true;
+    alternarMic();
+  }else{
+    aguardando=true;
+    $("resposta").textContent="Pode falar…";
+  }
+});
+
+$("texto").addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&e.target.value.trim()&&!ocupado){
+    const q=e.target.value.trim();
+    e.target.value="";
+    $("ouvido").textContent=q;
+    perguntar(q);
+  }
+});
+
+/* ---------- Painel de memórias ---------- */
+let memoriaEmEdicao=null;
+
+const nomesCategorias={
+  short:"Memória curta",
+  medium:"Memória média",
+  long:"Memória longa"
+};
+
+function avisarMemoria(texto,erro=false){
+  $("memoriaAviso").textContent=texto;
+  $("memoriaAviso").style.color=erro?"#ff9b9b":"var(--gelo)";
+}
+
+function limparFormularioMemoria(){
+  memoriaEmEdicao=null;
+  $("categoriaMemoria").value="short";
+  $("conteudoMemoria").value="";
+  $("salvarMemoria").textContent="Salvar memória";
+  $("cancelarEdicao").style.display="none";
+}
+
+function abrirPainelMemorias(){
+  $("painelMemorias").classList.add("aberto");
+  document.body.style.overflow="hidden";
+  carregarMemorias();
+  $("conteudoMemoria").focus();
+}
+
+function fecharPainelMemorias(){
+  $("painelMemorias").classList.remove("aberto");
+  document.body.style.overflow="hidden";
+  limparFormularioMemoria();
+  avisarMemoria("");
+}
+
+async function carregarMemorias(){
+  $("listaMemorias").innerHTML='<div class="memoria-vazia">Carregando memórias…</div>';
+
+  try{
+    const r=await fetch(API_BASE+"/memories");
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.error||"Falha ao consultar memórias.");
+    renderizarMemorias(j.memories||[]);
+  }catch(e){
+    $("listaMemorias").innerHTML='<div class="memoria-vazia">Não foi possível carregar as memórias.</div>';
+    avisarMemoria(e.message,true);
+  }
+}
+
+function renderizarMemorias(memories){
+  const lista=$("listaMemorias");
+  lista.replaceChildren();
+
+  if(!memories.length){
+    const vazio=document.createElement("div");
+    vazio.className="memoria-vazia";
+    vazio.textContent="Nenhuma memória salva ainda. Adicione a primeira acima.";
+    lista.appendChild(vazio);
+    return;
+  }
+
+  memories.forEach(memoria=>{
+    const item=document.createElement("article");
+    item.className="memoria-item";
+
+    const topo=document.createElement("div");
+    topo.className="memoria-item-topo";
+
+    const categoria=document.createElement("span");
+    categoria.className="memoria-categoria";
+    categoria.textContent=nomesCategorias[memoria.category]||memoria.category;
+
+    const id=document.createElement("span");
+    id.className="memoria-categoria";
+    id.textContent="#"+memoria.id;
+    topo.append(categoria,id);
+
+    const conteudo=document.createElement("div");
+    conteudo.className="memoria-conteudo";
+    conteudo.textContent=memoria.content;
+
+    const acoes=document.createElement("div");
+    acoes.className="memoria-item-acoes";
+
+    const editar=document.createElement("button");
+    editar.type="button";
+    editar.textContent="Editar";
+    editar.addEventListener("click",()=>{
+      memoriaEmEdicao=memoria.id;
+      $("categoriaMemoria").value=memoria.category;
+      $("conteudoMemoria").value=memoria.content;
+      $("salvarMemoria").textContent="Atualizar memória";
+      $("cancelarEdicao").style.display="inline-block";
+      avisarMemoria("Editando memória #"+memoria.id);
+      $("conteudoMemoria").focus();
+    });
+
+    const excluir=document.createElement("button");
+    excluir.type="button";
+    excluir.textContent="Excluir";
+
+    excluir.addEventListener("click",async()=>{
+      if(!confirm("Excluir esta memória permanentemente?"))return;
+      excluir.disabled=true;
+
+      try{
+        const r=await fetch(API_BASE+"/memories/"+memoria.id,{method:"DELETE"});
+        const j=await r.json();
+        if(!r.ok)throw new Error(j.error||"Não foi possível excluir.");
+
+        if(memoriaEmEdicao===memoria.id)limparFormularioMemoria();
+        avisarMemoria("Memória excluída.");
+        await carregarMemorias();
+      }catch(e){
+        avisarMemoria(e.message,true);
+        excluir.disabled=false;
+      }
+    });
+
+    acoes.append(editar,excluir);
+    item.append(topo,conteudo,acoes);
+    lista.appendChild(item);
+  });
+}
+
+async function salvarMemoria(){
+  const category=$("categoriaMemoria").value;
+  const content=$("conteudoMemoria").value.trim();
+
+  if(!content){
+    avisarMemoria("Escreva o conteúdo da memória antes de salvar.",true);
+    $("conteudoMemoria").focus();
+    return;
+  }
+
+  const botao=$("salvarMemoria");
+  botao.disabled=true;
+  avisarMemoria(memoriaEmEdicao?"Atualizando memória…":"Salvando memória…");
+
+  try{
+    const editando=memoriaEmEdicao!==null;
+    const url=editando
+      ? API_BASE+"/memories/"+memoriaEmEdicao
+      : API_BASE+"/memories";
+
+    const r=await fetch(url,{
+      method:editando?"PUT":"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({category,content})
+    });
+
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.error||"Não foi possível salvar a memória.");
+
+    limparFormularioMemoria();
+    avisarMemoria(editando?"Memória atualizada com sucesso.":"Memória salva com sucesso.");
+    await carregarMemorias();
+  }catch(e){
+    avisarMemoria(e.message,true);
+  }finally{
+    botao.disabled=false;
+  }
+}
+
+$("abrirMemorias").addEventListener("click",abrirPainelMemorias);
+$("fecharMemorias").addEventListener("click",fecharPainelMemorias);
+
+$("cancelarEdicao").addEventListener("click",()=>{
+  limparFormularioMemoria();
+  avisarMemoria("Edição cancelada.");
+});
+
+$("salvarMemoria").addEventListener("click",salvarMemoria);
+
+$("painelMemorias").addEventListener("click",e=>{
+  if(e.target===$("painelMemorias"))fecharPainelMemorias();
+});
+
+/* ---------- Sala colaborativa ---------- */
+function abrirSalaColaborativa(){
+  $("colabCaixa");
+  document.querySelector(".colab-caixa").classList.remove("concluido");
+  $("colabStatus").textContent="";
+  $("painelColaboracao").classList.add("aberto");
+  $("temaColaboracao").focus();
+  document.body.style.overflow="hidden";
+}
+
+function fecharSalaColaborativa(){
+  $("painelColaboracao").classList.remove("aberto");
+  document.body.style.overflow="hidden";
+}
+
+function adicionarMensagemColab(titulo,subtitulo,conteudo,final=false){
+  const card=document.createElement("article");
+  card.className="colab-mensagem"+(final?" colab-final":"");
+
+  const topo=document.createElement("div");
+  topo.className="colab-mensagem-topo";
+
+  const nome=document.createElement("span");
+  nome.textContent=titulo;
+
+  const detalhe=document.createElement("span");
+  detalhe.textContent=subtitulo||"";
+
+  topo.append(nome,detalhe);
+
+  const texto=document.createElement("div");
+  texto.className="colab-mensagem-texto";
+  texto.textContent=conteudo;
+
+  card.append(topo,texto);
+  $("colabResultado").appendChild(card);
+}
+
+async function executarColaboracao(){
+  const prompt=$("temaColaboracao").value.trim();
+
+  const models=[...document.querySelectorAll('input[name="colabModelo"]:checked')]
+    .map(el=>el.value);
+
+  const rounds=Math.min(10,Math.max(1,Number.parseInt($("colabRodadas").value,10)||3));
+  const maxSentences=Math.min(10,Math.max(1,Number.parseInt($("colabFrases").value,10)||3));
+
+  if(!prompt){
+    $("colabStatus").textContent="Escreva o assunto da discussão.";
+    $("temaColaboracao").focus();
+    return;
+  }
+
+  if(models.length<2){
+    $("colabStatus").textContent="Selecione pelo menos dois assistentes.";
+    return;
+  }
+
+  const botao=$("executarColaboracao");
+  const caixa=document.querySelector(".colab-caixa");
+
+  caixa.classList.remove("concluido");
+  botao.disabled=true;
+  botao.textContent="Discutindo…";
+
+  $("colabStatus").textContent="Preparando a sala e chamando os assistentes…";
+  $("colabResultado").replaceChildren();
+
+  adicionarMensagemColab("ASSUNTO DA DISCUSSÃO","Você",prompt);
+
+  try{
+    const response=await fetch(API_BASE+"/collaboration",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        topic:prompt,
+        models,
+        rounds,
+        max_sentences:maxSentences,
+        stop_on_consensus:$("colabConsenso").checked
+      })
+    });
+
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||"Não foi possível iniciar a discussão.");
+
+    for(const item of (data.discussion||[])){
+      adicionarMensagemColab(item.assistant,`Rodada ${item.round}`,item.content);
+    }
+
+    if(data.synthesis){
+      adicionarMensagemColab(
+        data.synthesis.assistant+" — SÍNTESE FINAL",
+        "Conclusão da sala",
+        data.synthesis.content,
+        true
+      );
+    }
+
+    const consenso=data.consensus_reached
+      ?"Consenso unânime alcançado."
+      :"Não houve consenso unânime.";
+
+    $("colabStatus").textContent=
+      `Discussão concluída · ${data.rounds_completed} rodada(s) · ${consenso}`;
+
+    if(data.errors?.length){
+      const aviso=data.errors.map(e=>
+        `${e.assistant}${e.round?" ("+e.round+")":""}: ${e.error}`
+      ).join(" | ");
+
+      $("colabStatus").textContent+=" Alguns participantes tiveram erros: "+aviso;
+    }
+
+    caixa.classList.add("concluido");
+    $("colabResultado").scrollTop=0;
+
+  }catch(error){
+    $("colabStatus").textContent="Erro na sala: "+error.message;
+    adicionarMensagemColab("ERRO","Sala colaborativa",error.message);
+    caixa.classList.add("concluido");
+  }finally{
+    botao.disabled=false;
+    botao.textContent="Iniciar discussão";
+  }
+}
+
+$("abrirColaboracao").addEventListener("click",abrirSalaColaborativa);
+$("fecharColaboracao").addEventListener("click",fecharSalaColaborativa);
+$("executarColaboracao").addEventListener("click",executarColaboracao);
+
+$("painelColaboracao").addEventListener("click",e=>{
+  if(e.target===$("painelColaboracao"))fecharSalaColaborativa();
+});
+
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){
+    if($("painelMemorias").classList.contains("aberto"))fecharPainelMemorias();
+    if($("painelColaboracao").classList.contains("aberto"))fecharSalaColaborativa();
+    fecharSeletor();
+  }
+});
+
+/* ---------- Inicialização ---------- */
+async function iniciar(){
+  await Promise.all([carregarModelos(),carregarHistorico()]);
+}
+
+iniciar();
+
+if("speechSynthesis" in window)
+  speechSynthesis.onvoiceschanged=()=>{};
+
+function diagnosticarDispositivo(){
+  return{
+    navegador:navigator.userAgent,
+    plataforma:navigator.platform,
+    memoriaRAM:navigator.deviceMemory||"Não identificada",
+    processadores:navigator.hardwareConcurrency||"Não identificado",
+    webGPU:!!navigator.gpu,
+    online:navigator.onLine,
+    idioma:navigator.language
+  };
+}
+
+window.JARVIS_DEVICE=diagnosticarDispositivo();
+</script>
+</body>
+</html>
